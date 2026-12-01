@@ -147,6 +147,9 @@ public:
 	 * Each hit contributes one entry to each registered branch vector.
 	 *
 	 * \param trueInfoData Raw-pointer view of the detector true-information hits.
+	 * \param event_number Local Geant4 event number; a negative value omits event identity for run data.
+	 * \param thread_id Worker thread identifier, defaulting to -1.
+	 * \param run_number Conditions run number, defaulting to 0.
 	 * \return \c true on success.
 	 */
 	bool fillTree(const std::vector<const GTrueInfoData*>& trueInfoData,
@@ -158,6 +161,9 @@ public:
 	 * Each hit contributes one entry to each registered branch vector.
 	 *
 	 * \param digitizedData Raw-pointer view of the detector digitized hits.
+	 * \param event_number Local Geant4 event number; a negative value omits event identity for run data.
+	 * \param thread_id Worker thread identifier, defaulting to -1.
+	 * \param run_number Conditions run number, defaulting to 0.
 	 * \return \c true on success.
 	 */
 	bool fillTree(const std::vector<const GDigitizedData*>& digitizedData,
