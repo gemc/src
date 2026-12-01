@@ -450,6 +450,15 @@ endforeach
 
 subdir('examples')
 meson.add_install_script(find_program('python3'), files('ci/install_examples_db.py'))
+
+# Register module-owned regressions after the executable, libraries, and plugins are available.
+build_root = meson.project_build_root()
+application_test_dependencies = [yaml_cpp_dep, qt6_deps, clhep_deps, geant4_deps, ogl_deps,
+                                 assimp_dep, expat_dep, zlib_dep]
+foreach module_name : ['goptions', 'glogging', 'gfields', 'eventDispenser', 'gsystem', 'gparticle']
+    subdir('gemc' / module_name / 'examples')
+endforeach
+
 subdir('tests')
 endif  # register_tests
 

@@ -150,9 +150,10 @@ the Python script builds the geometry and stores it in a SQLite file `gemc.db`,
 
 For installation instructions see the [installation guide](https://gemc.github.io/home/installation/)
 
-The Python environment uses Python 3.10-3.14 and includes `pymeshlab`. Upcoming in the next release:
+The Python environment uses Python 3.10-3.15. Upcoming in the next release:
 the pygemc subproject selects a supported installed Python and manages both environments, including
-dependency installation at `meson install` time.
+core dependency installation at `meson install` time. Mesh repair and robust boolean previews require
+the optional `pygemc[mesh]` extra in an environment supported by `pymeshlab`.
 
 
 <br/>

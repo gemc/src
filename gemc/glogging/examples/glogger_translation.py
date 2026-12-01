@@ -33,6 +33,7 @@ def write_catalog(directory, language="it", messages=None):
 def main():
     executable = str(Path(sys.argv[1]).resolve())
     plugin = str(Path(sys.argv[2]).resolve())
+    library_directory = str(Path(sys.argv[3]).resolve())
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         catalogs = root / "catalogs"
@@ -47,7 +48,7 @@ def main():
             env.update(locale or {})
             # A relocated test executable still needs build-tree libraries in shared/sanitized builds.
             for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
-                env[name] = str(Path(executable).parent.parent) + ":" + env.get(name, "")
+                env[name] = library_directory + ":" + env.get(name, "")
             result = subprocess.run([binary, *arguments], cwd=root, env=env,
                                     text=True, capture_output=True, timeout=30)
             if result.returncode != (42 if "-test_mode=error" in arguments else 0):

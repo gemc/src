@@ -91,29 +91,29 @@
   </tbody>
 </table>
 
-**GEMC** 是一个数据库驱动的 [Geant4](https://geant4.web.cern.ch) 应用程序，用于探测器和辐射输运模拟。
-它的 Python API 让你无需编写 Geant4
+**GEMC** 是一个数据库驱动的 [Geant4](https://geant4.web.cern.ch) 应用程序，用于探测器和
+辐射输运模拟。其 Python API 让你无需编写 Geant4
 代码即可定义复杂的探测器装置。
 
-探测器描述与可执行程序相互独立：你用 Python 创建探测器描述，将其存储在
-ASCII 或 SQLite 数据库中，GEMC 在运行时加载这些描述以执行 Geant4 模拟。
+探测器描述与可执行程序相互分离：你用 Python 创建探测器描述，将其存储在
+ASCII 或 SQLite 数据库中，GEMC 会在运行时加载这些描述以执行 Geant4 模拟。
 
-C++ 插件支持自定义探测器响应、磁场、事件产生器和输出格式。
+C++ 插件支持自定义探测器响应、磁场、事例产生器和输出格式。
 
 ![GEMC 架构](https://gemc.github.io/home/assets/images/gemcArchitecture.svg)
 
 <br/>
 
-## 主要特点
+## 主要特性
 
-- 以 Python 为主的探测器定义
+- 以 Python 为主要方式定义探测器
 - 使用 [`pyvista`](https://pyvista.org) 进行几何预览和 VTK 导出
 - ASCII、SQLite 数据库
 - 从 GDML 和 CAD 文件导入几何
-- 交互式 Geant4/Qt 可视化和离屏图像生成
+- 交互式 Geant4/Qt 可视化及离屏图像生成
 - 内置灵敏探测器类型：`flux`、`gPhotonDetector`、`dosimeter`、`particle_counter`
 - 以 ASCII、CSV、JSON 和 [ROOT](https://root.cern) 格式输出模拟结果
-- 通过 GUI、命令行、YAML 和 LUND 文件生成事件
+- 可通过 GUI、命令行、YAML 和 LUND 文件生成事例
 - 磁场支持，包括多极磁场和 ASCII 磁场图
 - 用于读取和绘制模拟输出（CSV、ROOT）的 Python `analyzer` 模块
 - 几何变体和依赖运行编号的配置
@@ -122,15 +122,15 @@ C++ 插件支持自定义探测器响应、磁场、事件产生器和输出格�
 
 <br/>
 
-## 快速上手
+## 快速开始
 
 试用 GEMC 最快的方式是通过示例：
 
-- [Jupyter 快速上手](https://mybinder.org/v2/gh/gemc/binder-tutorials/main?urlpath=lab/tree/notebooks/basic/quickstart.ipynb)
-- [文档和示例](https://gemc.github.io/home/)
+- [Jupyter 快速开始](https://mybinder.org/v2/gh/gemc/binder-tutorials/main?urlpath=lab/tree/notebooks/basic/quickstart.ipynb)
+- [文档与示例](https://gemc.github.io/home/)
 - [示例集](https://gemc.github.io/home/examples/)
 
-以下最简本地工作流创建一个 `counter` 探测器，并在其中模拟 1000 个事件：
+以下最小本地工作流会创建一个 `counter` 探测器，并模拟 1000 个事例通过该探测器的过程：
 
 ```shell
 gemc-system-template -s counter
@@ -142,16 +142,16 @@ gemc-analyzer counter_t0_digitized.csv totEdep --kind csv --bins 50
 
 模板命令创建一个 `counter` 系统，
 Python 脚本构建几何并将其存储到 SQLite 文件 `gemc.db` 中，
-`gemc` 运行模拟，`gemc-analyzer` 则根据 CSV 输出绘制某个变量的分布。
+`gemc` 运行模拟，`gemc-analyzer` 则根据 CSV 输出中的某个变量绘图。
 
 <br/>
 
 ## 安装
 
-安装说明请参阅[安装指南](https://gemc.github.io/home/installation/)
+安装说明请参见[安装指南](https://gemc.github.io/home/installation/)
 
-Python 环境使用 Python 3.10-3.14，并包含 `pymeshlab`。下一版本即将推出：
-pygemc 子项目会选择一个已安装且受支持的 Python 版本，并管理两套环境，包括
+该 Python 环境使用 Python 3.10-3.14，并包含 `pymeshlab`。下一版本即将推出：
+pygemc 子项目会选择一个已安装且受支持的 Python 版本，并管理两个环境，包括
 在 `meson install` 时安装依赖。
 
 
@@ -159,8 +159,8 @@ pygemc 子项目会选择一个已安装且受支持的 Python 版本，并管�
 
 ## pygemc
 
-探测器系统使用 [`pygemc`](https://pypi.org/project/pygemc/) 构建并写入数据库。
-以下示例定义了一个具有灵敏探测功能的盒形通量探测器：
+探测器系统通过 [`pygemc`](https://pypi.org/project/pygemc/) 构建并写入数据库。
+下面是一个定义用于通量探测的灵敏盒体的示例：
 
 ```python
 from pygemc import GVolume, autogeometry
@@ -191,8 +191,8 @@ flux.publish(cfg)
 ### PyVista 可视化
 
 PyVista 是常规 GEMC 几何工作流的一部分。它让用户在运行
-Geant4 之前检查探测器几何、导出可移植的 VTK.js 场景用于文档，并在编辑
-Python 几何脚本时发现位置或旋转错误。以下是一些示例：
+Geant4 之前检查探测器几何，导出可移植的 VTK.js 场景用于文档，并在编辑
+Python 几何脚本时及时发现位置或旋转错误。以下是一些示例：
 <table>
   <tr>
     <td>
@@ -218,7 +218,7 @@ Python 几何脚本时发现位置或旋转错误。以下是一些示例：
          target="_blank" rel="noopener noreferrer">
         <img src="https://gemc.github.io/home/assets/images/examples/scintillator_barrel/gemc_view.png"
              alt="Scintillator Barrel PyVista" width="180"><br>
-        桶形闪烁体探测器
+        桶形闪烁体
       </a>
     </td>
     <td>
@@ -257,8 +257,8 @@ Python 几何脚本时发现位置或旋转错误。以下是一些示例：
 
 ## 运行模拟
 
-GEMC 通过 YAML 文件和等效的命令行选项进行配置。一个简洁的运行控制文件即可定义运行编号、
-事件数量、产生器、几何系统、输出流处理器和世界体：
+GEMC 通过 YAML 文件以及等效的命令行选项进行配置。一个简短的控制文件即可定义运行
+编号、事例数量、产生器、几何系统、输出流处理器和世界体：
 
 ```yaml
 runno: 1
@@ -302,17 +302,17 @@ gemc counter.yaml -geant4_macro=run.mac
 gemc counter.yaml -gui -geant4_macro=vis.mac
 ```
 
-等效的 YAML 设置是 `geant4_macro: run.mac`。GEMC 在初始化和可视化设置完成后、
-进入 GUI 或交互式终端之前执行该宏。相对路径以工作目录为基准；
+等效的 YAML 设置为 `geant4_macro: run.mac`。GEMC 会在初始化和
+可视化设置之后、进入 GUI 或交互式终端之前执行该宏。相对路径以工作目录为基准；
 Geant4 负责处理注释、别名和嵌套的 `/control/execute` 命令。文件缺失或命令执行失败
-会导致程序以非零状态退出。
+会导致非零退出状态。
 
-在批处理模式下，宏通过 `/run/beamOn 100` 等命令控制事件生成；GEMC 随后不会
-自动运行 `-n` 指定的事件，也不会执行 `-run_weights` 分配的事件。探测器条件根据
-`-run` 准备。仅用于可视化的宏不会生成事件，除非其中包含启动束流的命令。未指定
-`geant4_macro` 时，常规事件处理保持不变。
+在批处理模式下，宏通过 `/run/beamOn 100` 等命令控制事例生成；GEMC
+之后不会自动运行 `-n` 指定的事例，也不会按 `-run_weights` 的分配生成事例。探测器条件
+根据 `-run` 设置准备。仅用于可视化的宏不会生成事例，除非其中包含启动束流的命令。未设置
+`geant4_macro` 时，常规的事例处理方式保持不变。
 
-生成离屏 Geant4 图像：
+生成一张离屏 Geant4 图像：
 
 ```shell
 gemc counter.yaml -n=10 \
@@ -330,21 +330,32 @@ gemc counter.yaml -n=10 \
 | 格式    | 说明                                                                                                             |
 |---------|------------------------------------------------------------------------------------------------------------------|
 | `ascii` | 人类可读的文本输出                                                                                               |
-| `csv`   | 按线程分别输出的 CSV 表，包含数字化击中、真值信息、生成的粒子以及被跟踪的生成粒子                                   |
-| `json`  | 结构化事件输出                                                                                                   |
-| `root`  | ROOT TTree，在构建 GEMC 时启用 ROOT 支持后可用                                                                    |
+| `csv`   | 按线程生成的 CSV 表，包含数字化击中、真值信息、生成的粒子以及经过跟踪的生成粒子                                     |
+| `json`  | 结构化的事例输出                                                                                                 |
+| `root`  | ROOT TTree，在启用 ROOT 支持构建 GEMC 时可用                                                                      |
 
-下一版本即将推出：可为事件输出启用径迹溯源：
+下一版本即将推出：一个 GEMC 作业中的各次运行默认会将数据追加到相同的输出文件中。启用
+`-runs_to_separate_files=true` 可将每个探测器条件运行的数据写入各自的文件，例如
+`out_run18305_t0.json` 和 `out_run18306_t0.json`。`_t0` 后缀仍然标识工作线程；汇总后的
+运行输出没有工作线程后缀。返回到先前的运行时，会保留该运行已有的数据。
+作业退出时会完成文件的最终写入。此前 GEMC 调用生成的文件会被替换。
+
+事例记录包含探测器条件运行编号：在 JSON 和 CSV 中为 `run`，在 ROOT 头部和探测器
+树中为 `runNumber`，在 ASCII 头部中为 `run`。可使用该字段在合并文件中选择某个探测器条件运行。本地事例
+编号可能在再次处理同一运行时重复。该选项适用于普通的事例/运行输出；
+SRO 的命名由其自身实现决定。
+
+下一版本即将推出：可为事例输出启用轨迹来源追踪：
 
 ```shell
 gemc counter.yaml -save_original_track
 gemc counter.yaml -save_all_ancestors
 ```
 
-`-save_original_track` 会填充每条真值信息击中记录中的 `otid`。`-save_all_ancestors` 还会启用
-原始径迹 ID，并写入去重后的 `ancestors` 数据组，其中包含每条产生击中的径迹及其
-完整的父径迹链。CSV 输出使用单独的 `_ancestors.csv` 文件；ASCII、JSON 和 ROOT 则将该数据组
-包含在事件输出中。
+`-save_original_track` 会在每条真值信息击中记录中填充 `otid`。`-save_all_ancestors` 还会启用
+原始轨迹 ID，并写入一个去重后的 `ancestors` 数据块，其中包含每条产生击中的轨迹及其
+完整的父轨迹链。CSV 输出使用单独的 `_ancestors.csv` 文件；ASCII、JSON 和 ROOT 则将该数据块
+包含在各自的事例输出中。
 
 
 `pygemc` 提供了一些用于分析 CSV 或 ROOT 输出的实用工具。例如：
@@ -355,8 +366,8 @@ gemc-analyzer out.root E --kind root --detector flux --save energy.png
 ```
 
 
-例如，使用 `gemc b2.yaml -n=1000` 运行 [`b2` 示例](https://gemc.github.io/home/examples/basic/b2/) 后，
-分析器会生成以下图表：
+例如，使用 `gemc b2.yaml -n=1000` 运行
+[`b2` 示例](https://gemc.github.io/home/examples/basic/b2/) 之后，分析器会生成：
 
 <table>
   <tr>
@@ -378,11 +389,11 @@ gemc-analyzer out.root E --kind root --detector flux --save energy.png
 ## 文档
 
 - [GEMC 主页](https://gemc.github.io/home/)
-- [C++ 日志](https://gemc.github.io/home/documentation/api/logging/) —— 带编号参数的消息模板、
-  过滤和错误处理；模板方法将于下一版本推出
-- [线程扩展性](https://gemc.github.io/home/documentation/support/thread_scaling) —— 多线程基准测试
-  和线程数扫描测试
-- [性能剖析](https://gemc.github.io/home/documentation/support/valgrind_profile) —— Valgrind callgrind 指标
+- [C++ 日志](https://gemc.github.io/home/documentation/api/logging/) — 带编号占位符的消息模板、
+  过滤和错误处理；模板方法将在下一版本推出
+- [线程扩展性](https://gemc.github.io/home/documentation/support/thread_scaling) — 多线程基准测试
+  和线程扩展性扫描测试
+- [性能剖析](https://gemc.github.io/home/documentation/support/valgrind_profile) — Valgrind callgrind 指标
   及其解读方法
 - [Python API 仓库](https://github.com/gemc/pygemc)
 - [CLAS12 GEMC 系统仓库](https://github.com/gemc/clas12-systems)
@@ -392,8 +403,8 @@ gemc-analyzer out.root E --kind root --detector flux --save energy.png
 
 ## 贡献
 
-欢迎通过常规的拉取请求进行贡献。发起拉取请求之前，请运行相关的 Meson 测试，
-并保持改动范围集中。参阅：
+欢迎通过常规的拉取请求进行贡献。在发起拉取请求之前，请运行相关的 Meson 测试，
+并保持改动聚焦。参见：
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
@@ -407,23 +418,25 @@ log->info(0, "Using %1 threads out of %2 available cores.", useThreads, ncores);
 ```
 
 请迁移外部插件中通过字符串拼接构造消息的调用，并使用匹配的 GEMC 头文件重新构建。过渡性的
-`*Template()` 方法仍作为转发别名保留。关于占位符规则和动态诊断文本的处理，
-请参阅[日志指南](https://gemc.github.io/home/documentation/api/logging/)。
+`*Template()` 方法仍保留为转发别名。占位符规则以及
+动态诊断文本的处理方式请参见
+[日志指南](https://gemc.github.io/home/documentation/api/logging/)。
 
-英文日志消息目录由各所属仓库中的 C++ 模板生成。关于提取、校验和安装命令，请参阅
-[消息目录](translations/README.md)。日志系统会自动检测语言；`-language=it` 选择意大利语，
-`-language=en` 强制使用英语。缺失的翻译会回退到英语。共享的 Claude/Codex 工作流通过
-与网站和 README 翻译相同的工作日 cron 任务，生成项目所支持语言的消息目录。
+英文日志消息目录由各自所属仓库中的 C++ 模板生成。
+提取、验证和安装命令请参见[消息目录](translations/README.md)。日志系统
+会自动检测语言；`-language=it` 选择意大利语，`-language=en` 强制使用英语。
+缺失的翻译会回退到英语。共享的 Claude/Codex 工作流
+通过用于网站和 README 翻译的同一个工作日 cron 作业，生成项目各语言的消息目录。
 
-下一版本即将推出：GUI 控件、工具提示、几何描述、分析器消息和 SVG 按钮文字
-都使用相同的语言选择。参阅 [GUI 翻译](translations/gui/README.md)。Qt Linguist 工具
+下一版本即将推出：GUI 控件、工具提示、几何描述、分析器消息和 SVG 按钮
+文字使用相同的语言选择。参见 [GUI 翻译](translations/gui/README.md)。Qt Linguist 工具
 在构建期间编译 GUI 翻译目录；标准对话框的翻译使用 Qt 已安装的语言数据。
 
 <br/>
 
 ## 引用
 
-如果你在科研工作中使用 GEMC，请引用：
+如果你在科研工作中使用了 GEMC，请引用：
 
 > M. Ungaro and the CLAS Collaboration, "The CLAS12 Geant4 simulation," *Nuclear Instruments and Methods
 > in Physics Research Section A* **959**, 163422 (2020). https://doi.org/10.1016/j.nima.2020.163422
@@ -434,12 +447,12 @@ BibTeX 和其他引用格式见 [`CITATION.md`](CITATION.md)。
 
 ## 许可证
 
-GEMC 采用 [Apache 许可证 2.0 版](LICENSE) 授权；关于署名和
-第三方致谢，请参阅 [`NOTICE`](NOTICE)。该软件还依赖采用单独许可证的第三方组件，包括
+GEMC 采用 [Apache 许可证 2.0 版](LICENSE) 授权；归属声明和
+第三方致谢参见 [`NOTICE`](NOTICE)。本软件还依赖于使用独立许可证的第三方组件，包括
 Geant4、CLHEP、Qt、ROOT、SQLite 和 Assimp。
 
 <br/>
 
 ## 路线图
 
-当前开发计划请参阅[项目路线图](https://github.com/orgs/gemc/projects/1/views/4)。
+当前的开发计划请参见[项目路线图](https://github.com/orgs/gemc/projects/1/views/4)。
