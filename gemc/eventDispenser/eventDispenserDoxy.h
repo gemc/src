@@ -22,6 +22,8 @@
  * - Builds an internal run list and a run-to-weight map when a run-weight file is provided.
  * - Derives a per-run event allocation by sampling a uniform random variable against the
  *   cumulative weight distribution.
+ * - Validates constants and translation tables for every configured run before output opens, including
+ *   runs allocated zero events. This startup check is upcoming in the next release.
  * - For each run, initializes (or re-initializes) the available GDynamicDigitization routines
  *   so each run can load its run-dependent constants and translation tables.
  * - Dispatches the actual event generation to Geant4 via UI commands (e.g. \c /run/beamOn).
@@ -33,6 +35,7 @@
  * - Construct GOptions with the module options from eventDispenser::defineOptions().
  * - Construct EventDispenser with the parsed options and the map of digitization routines.
  * - Query the computed distribution with \ref EventDispenser::getRunEvents "getRunEvents()".
+ * - After geometry initialization, call prepareConfiguredRuns() before executing user macros or commands.
  * - Run the workflow using \ref EventDispenser::processEvents "processEvents()".
  *
  * @section eventdispenser_options Available Options and their usage
@@ -59,6 +62,8 @@
  *   - Behavior:
  *     - when set, the module reads the file and distributes events across the listed run numbers
  *     - weights are interpreted as relative ratios and normalized internally
+ *     - incomplete pairs, invalid tokens, empty files, and negative or non-finite weights fail at startup
+ *     - the weights must have a finite positive sum; validation also runs with `n=0`
  *   - File format:
  *     - two columns: `<run_number> <weight>`
  *

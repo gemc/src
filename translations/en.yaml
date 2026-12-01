@@ -73,11 +73,6 @@ messages:
   " ✅ new GTouchable for %1: %2": " ✅ new GTouchable for %1: %2"
   # gemc/gsd/gsd.cc
   " ❌ existing GTouchable for %1: %2": " ❌ existing GTouchable for %1: %2"
-  # gemc/actions/run/gRunAction.cc
-  ? "%1 %2 [%3], for run %4 closing connection for gstreamer %5"
-  : "%1 %2 [%3], for run %4 closing connection for gstreamer %5"
-  # gemc/actions/run/gRunAction.cc
-  "%1 %2 for run %3 closing connection for gstreamer %4": "%1 %2 for run %3 closing connection for gstreamer %4"
   # gemc/gtranslationTable/gtranslationTable.cc
   "%1 GElectronic with identity <%2> in TT map": "%1 GElectronic with identity <%2> in TT map"
   # gemc/gdetector/gdetectorConstruction.cc
@@ -126,12 +121,6 @@ messages:
   # gemc/actions/run/gRunAction.cc
   ? "%1 gstreamer_map is null in thread %2 - cannot close connections."
   : "%1 gstreamer_map is null in thread %2 - cannot close connections."
-  # gemc/actions/run/gRunAction.cc
-  ? "%1 gstreamer_run_map is null in master thread  - cannot open connections."
-  : "%1 gstreamer_run_map is null in master thread  - cannot open connections."
-  # gemc/actions/run/gRunAction.cc
-  ? "%1 gstreamer_threads_map is null in thread %2 - cannot open connections."
-  : "%1 gstreamer_threads_map is null in thread %2 - cannot open connections."
   # gemc/gdata/gTrueInfoData.cc
   ? "%1 including %2 in trueInfoDoublesVariablesMap with value: %3"
   : "%1 including %2 in trueInfoDoublesVariablesMap with value: %3"
@@ -199,6 +188,11 @@ messages:
   # gemc/actions/run/gRunAction.cc
   ? "%1 run_data_collaction is null - cannot normalize run data."
   : "%1 run_data_collaction is null - cannot normalize run data."
+  # gemc/eventDispenser/eventDispenser.cc
+  "%1 startup failed for run %2 with variation %3: %4": "%1 startup failed for run %2 with variation %3: %4"
+  # gemc/eventDispenser/eventDispenser.cc
+  ? "%1 translation table failed for run %2 with variation %3: %4"
+  : "%1 translation table failed for run %2 with variation %3: %4"
   # gemc/actions/event/gEventAction.cc
   ? "%1 worker %2 for event number %3 for collection number %4 collection name: %5"
   : "%1 worker %2 for event number %3 for collection number %4 collection name: %5"
@@ -279,16 +273,10 @@ messages:
   "%1GstreamerTextFactory: closed file %2": "%1GstreamerTextFactory: closed file %2"
   # gemc/gstreamer/factories/ASCII/gstreamerASCIIConnection.cc
   "%1GstreamerTextFactory: opened file %2": "%1GstreamerTextFactory: opened file %2"
-  # gemc/actions/run/gRunAction.cc
-  ? "%1Master Thread: opening connection for %2%3%4 for run %5. Number of events to be processed: %6"
-  : "%1Master Thread: opening connection for %2%3%4 for run %5. Number of events to be processed: %6"
   # gemc/gsystem/gworld.cc
   "%1New": "%1New"
   # gemc/g4display/g4display.cc
   "%1View and Utilities tabs added.": "%1View and Utilities tabs added."
-  # gemc/actions/run/gRunAction.cc
-  ? "%1Worker thread [%2]: opening connection for %3%4%5 for run %6. Number of events to be processed: %7"
-  : "%1Worker thread [%2]: opening connection for %3%4%5 for run %6. Number of events to be processed: %7"
   # gemc/gstreamer/factories/CSV/event/publishTrueInfo.cc
   # gemc/gstreamer/factories/CSV/run/publishDigitized.cc
   "%1Writing header for event %2 with %3 variables": "%1Writing header for event %2 with %3 variables"
@@ -402,10 +390,6 @@ messages:
   # gemc/gsystem/gsystemFactories/sqlite/loadMaterials.cc
   # gemc/gsystem/gsystemFactories/sqlite/loadMirrors.cc
   "Database pointer is still null after initialization.": "Database pointer is still null after initialization."
-  # gemc/actions/run/gRunAction.cc
-  "Defining run gstreamers for run %1": "Defining run gstreamers for run %1"
-  # gemc/actions/run/gRunAction.cc
-  "Defining thread gstreamers for run %1 in thread %2": "Defining thread gstreamers for run %1 in thread %2"
   # gemc/g4system/g4world.cc
   ? "Dependencies are not being resolved: their number should diminish. Above are the Outstanding gmaterials"
   : "Dependencies are not being resolved: their number should diminish. Above are the Outstanding gmaterials"
@@ -448,9 +432,6 @@ messages:
   # gemc/gstreamer/factories/ASCII/stream/stream.cc
   "Error: can't open %1": "Error: can't open %1"
   # gemc/eventDispenser/eventDispenser.cc
-  ? "Error: can't open run weights input file >%1<. Check your spelling. Exiting."
-  : "Error: can't open run weights input file >%1<. Check your spelling. Exiting."
-  # gemc/eventDispenser/eventDispenser.cc
   ? "EventDispenser initialized with %1 events distributed among %2 runs:"
   : "EventDispenser initialized with %1 events distributed among %2 runs:"
   # gemc/utilities/gemcUtilities.cc
@@ -466,9 +447,6 @@ messages:
   : "Factory name for system <%1> is empty!  This system will not be loaded."
   # gemc/gsystem/gworld.cc
   "Factory pointer <%1> is nullptr": "Factory pointer <%1> is nullptr"
-  # gemc/actions/run/gRunAction.cc
-  ? "Failed to close connection for GStreamer %1 in master thread"
-  : "Failed to close connection for GStreamer %1 in master thread"
   # gemc/actions/run/gRunAction.cc
   ? "Failed to close connection for GStreamer %1 in thread %2"
   : "Failed to close connection for GStreamer %1 in thread %2"
@@ -490,9 +468,6 @@ messages:
   # gemc/actions/run/gRunAction.cc
   ? "Failed to open connection for GStreamer %1 in thread %2"
   : "Failed to open connection for GStreamer %1 in thread %2"
-  # gemc/actions/run/gRunAction.cc
-  ? "Failed to open connection for GStreamer in master thread %1"
-  : "Failed to open connection for GStreamer in master thread %1"
   # gemc/dbselect/dbselectView.cc
   ? "Failed to open or validate database <%1>. Setup tab will start empty."
   : "Failed to open or validate database <%1>. Setup tab will start empty."
@@ -978,6 +953,18 @@ messages:
   "Processing %1 events in one go": "Processing %1 events in one go"
   # gemc/gsystem/gworld.cc
   "ROOT world volume found in system <%1>": "ROOT world volume found in system <%1>"
+  # gemc/eventDispenser/eventDispenser.cc
+  "RUN_WEIGHTS error: Cannot open %1.": "RUN_WEIGHTS error: Cannot open %1."
+  # gemc/eventDispenser/eventDispenser.cc
+  "RUN_WEIGHTS error: Empty file %1 (job run %2).": "RUN_WEIGHTS error: Empty file %1 (job run %2)."
+  # gemc/eventDispenser/eventDispenser.cc
+  "RUN_WEIGHTS error: Invalid run number in %1.": "RUN_WEIGHTS error: Invalid run number in %1."
+  # gemc/eventDispenser/eventDispenser.cc
+  ? "RUN_WEIGHTS error: Missing or invalid weight for run %1 in %2."
+  : "RUN_WEIGHTS error: Missing or invalid weight for run %1 in %2."
+  # gemc/eventDispenser/eventDispenser.cc
+  ? "RUN_WEIGHTS error: Weights in %1 must have a finite positive sum."
+  : "RUN_WEIGHTS error: Weights in %1 must have a finite positive sum."
   # gemc/utilities/gemcUtilities.cc
   "Random engine >%1< not found. Exiting.": "Random engine >%1< not found. Exiting."
   # gemc/gfactory/gfactory.h
@@ -993,9 +980,6 @@ messages:
   "Rotation axis: %1": "Rotation axis: %1"
   # gemc/eventDispenser/eventDispenser.cc
   "Run %1 done with %2 events": "Run %1 done with %2 events"
-  # gemc/eventDispenser/eventDispenser.cc
-  ? "Run weights sum to %1 (must be > 0). Check your run weights file."
-  : "Run weights sum to %1 (must be > 0). Check your run weights file."
   # gemc/utilities/gemcUtilities.cc
   "Running /geometry/test/run with %1 points.": "Running /geometry/test/run with %1 points."
   # gemc/utilities/gemcUtilities.cc

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <atomic>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
@@ -77,15 +79,21 @@ public:
 	 * \param digi_map Shared map associating collection names with digitization routines.
 	 * \param analysis_accumulator GUI-only Analyzer service; null in batch mode.
 	 * \param sro_factory Streaming-readout factory; null when streaming readout is not used.
+	 * \param conditions_run Selected conditions run; when omitted, standalone callers use the Geant4 run ID.
 	 */
 	explicit GRunAction(std::shared_ptr<GOptions>                           gopts,
 						std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
 						std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr,
-						std::shared_ptr<GSROFactory> sro_factory = nullptr);
+						std::shared_ptr<GSROFactory> sro_factory = nullptr,
+	                        std::shared_ptr<const std::atomic<int>> conditions_run = nullptr);
 
-	~GRunAction() override = default;
+	/// Finalize all files retained across runs after the last event and run summary have been published.
+	~GRunAction() override;
 
 	[[nodiscard]] const std::shared_ptr<GSROFactory>& get_sro_factory() const { return sro_factory; }
+
+	/// Conditions run shared by all workers in this batch.
+	[[nodiscard]] int get_conditions_run_number() const { return conditions_run_number; }
 
 	// The run action manages thread-local and process-wide state and is therefore
 	// intentionally non-copyable and non-movable.
@@ -218,6 +226,17 @@ public:
 
 private:
 	using CompletedRunData = std::vector<std::unique_ptr<GRunDataCollection>>;
+	using OutputMaps = std::map<std::optional<int>, std::shared_ptr<const gstreamer::gstreamersMap>>;
+
+	/// Open each output once per job, or once per conditions run when separate files are requested.
+	std::shared_ptr<const gstreamer::gstreamersMap> open_output(
+		OutputMaps& outputs, int thread_id, int conditions_run);
+
+	/// Keep writers and their plugin libraries alive until all output can be finalized.
+	OutputMaps thread_outputs;
+	OutputMaps run_outputs;
+	int conditions_run_number = 0;
+	std::shared_ptr<const std::atomic<int>> conditions_run;
 
 	/**
 	 * \brief Moves the current worker-thread run data into the shared completed-run pool.
@@ -272,13 +291,13 @@ private:
 	 * \brief Called by Geant4 at the end of a run.
 	 *
 	 * Worker-thread behavior:
-	 * - close all worker-thread streamer connections;
+	 * - flush buffered events while retaining the writers for subsequent runs;
 	 * - move completed worker run data into the protected shared pool.
 	 *
 	 * Master-thread behavior:
 	 * - collect and merge completed worker run data;
 	 * - publish the merged run data through the master-side run streamers;
-	 * - close all master-side run streamer connections.
+	 * - retain output connections until action destruction finalizes all files.
 	 *
 	 * \param run The Geant4 run descriptor corresponding to the run being completed.
 	 */

@@ -209,6 +209,7 @@ private:
 	std::unique_ptr<TFile> rootfile;
 	int current_event_number = -1;
 	int current_thread_id = -1;
+	int current_run_number = 0;
 
 	/**
 	 * \brief Return the final ROOT filename for this plugin instance.

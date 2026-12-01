@@ -100,10 +100,12 @@ public:
 	 * \param gopts Shared configuration object used by all actions constructed by this initializer.
 	 * \param digi_map Shared map associating collection names with digitization routines.
 	 * \param analysis_accumulator GUI-only Analyzer service; null in batch mode.
+	 * \param conditions_run Shared conditions run published by EventDispenser before transport.
 	 */
 	explicit GAction(std::shared_ptr<GOptions> gopts,
 	                 std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
-	                 std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr);
+	                 std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr,
+	                 std::shared_ptr<const std::atomic<int>> conditions_run = nullptr);
 
 	~GAction() override = default;
 
@@ -163,6 +165,9 @@ private:
 	 * This pointer is null in batch mode, so no Analyzer state is allocated or populated there.
 	 */
 	std::shared_ptr<GAnalysisAccumulator> analysis_accumulator;
+
+	/// Current simulation conditions run, supplied by the event dispenser before each batch.
+	std::shared_ptr<const std::atomic<int>> conditions_run;
 
 	/// Optional shared crate output; loaded before workers and retained through all action lifetimes.
 	std::shared_ptr<GSROFactory> sro_factory;

@@ -16,13 +16,45 @@ GRunAction::CompletedRunData GRunAction::completed_worker_run_data;
 GRunAction::GRunAction(std::shared_ptr<GOptions> gopt,
                        std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
                        std::shared_ptr<GAnalysisAccumulator> analyzer,
-                       std::shared_ptr<GSROFactory> sro) : GBase(gopt, GRUNACTION_LOGGER),
+                       std::shared_ptr<GSROFactory> sro,
+                       std::shared_ptr<const std::atomic<int>> run_context) : GBase(gopt, GRUNACTION_LOGGER),
+	conditions_run(std::move(run_context)),
 	goptions(std::move(gopt)),
 	digitization_routines_map(std::move(digi_map)),
 	analysis_accumulator(std::move(analyzer)),
 	sro_factory(std::move(sro)) {
 	const auto desc = std::to_string(G4Threading::G4GetThreadId());
 	log->debug(CONSTRUCTOR, "%1%2", FUNCTION_NAME, desc);
+}
+
+GRunAction::~GRunAction() {
+	for (const auto* outputs : {&thread_outputs, &run_outputs}) {
+		for (const auto& [run, streamers] : *outputs) {
+			for (const auto& [name, streamer] : *streamers) {
+				if (!streamer->closeConnection()) {
+					log->error(1, "Failed to close connection for GStreamer %1 in thread %2",
+					           name, G4Threading::G4GetThreadId());
+				}
+			}
+		}
+	}
+}
+
+std::shared_ptr<const gstreamer::gstreamersMap> GRunAction::open_output(
+	OutputMaps& outputs, int thread_id, int conditions_run) {
+	const auto run = goptions->getSwitch("runs_to_separate_files")
+		? std::optional<int>(conditions_run) : std::nullopt;
+	if (const auto found = outputs.find(run); found != outputs.end()) { return found->second; }
+
+	auto streamers = gstreamer::gstreamersMapPtr(goptions, thread_id, run);
+	for (const auto& [name, streamer] : *streamers) {
+		if (!streamer || !streamer->openConnection()) {
+			log->error(gaction::ERR_STREAMERMAP_NOT_EXISTING,
+			           "Failed to open connection for GStreamer %1 in thread %2", name, thread_id);
+		}
+	}
+	outputs.emplace(run, streamers);
+	return streamers;
 }
 
 
@@ -38,8 +70,9 @@ G4Run *GRunAction::GenerateRun() {
 void GRunAction::BeginOfRunAction(const G4Run *aRun) {
 	const auto thread_id = G4Threading::G4GetThreadId();
 	const auto run = aRun->GetRunID();
+	conditions_run_number = conditions_run ? conditions_run->load() : run;
 
-	auto run_header = std::make_unique<GRunHeader>(goptions, run, thread_id);
+	auto run_header = std::make_unique<GRunHeader>(goptions, conditions_run_number, thread_id);
 	run_data = std::make_unique<GRunDataCollection>(goptions, std::move(run_header));
 	if (analysis_accumulator != nullptr) {
 		analysis_run_number = analysis_accumulator->currentRunNumber();
@@ -92,75 +125,21 @@ void GRunAction::BeginOfRunAction(const G4Run *aRun) {
 	// Worker threads own event-mode publication, so they lazily build and open
 	// thread-local streamers only when at least one event-mode digitizer exists.
 	if ((!IsMaster() || !G4Threading::IsMultithreadedApplication()) && need_a_thread_streamer) {
-		if (gstreamer_threads_map == nullptr) {
-			log->info(1, "Defining thread gstreamers for run %1 in thread %2", run, thread_id);
-			gstreamer_threads_map = gstreamer::gstreamersMapPtr(goptions, thread_id < 0 ? 0 : thread_id);
-		}
-
-		if (gstreamer_threads_map == nullptr) {
-			log->error(
-				1, "%1 gstreamer_threads_map is null in thread %2 - cannot open connections.", FUNCTION_NAME,
-				thread_id);
-		}
-
-		for (const auto &[name, gstreamer]: *gstreamer_threads_map) {
-			if (gstreamer == nullptr) {
-				log->error(
-					gaction::ERR_STREAMERMAP_NOT_EXISTING, "Null GStreamer entry %1 in thread %2", name,
-					thread_id);
-			}
-
-			if (!gstreamer->openConnection()) {
-				log->error(
-					gaction::ERR_STREAMERMAP_NOT_EXISTING,
-					"Failed to open connection for GStreamer %1 in thread %2", name, thread_id);
-			}
-
-			log->info(
-				2,
-				"%1Worker thread [%2]: opening connection for %3%4%5 for run %6. Number of events to be "
-				"processed: %7", FUNCTION_NAME, thread_id, guts::KGRN, name, guts::RST, run, neventsThisRun);
-		}
+		gstreamer_threads_map = open_output(
+			thread_outputs, thread_id < 0 ? 0 : thread_id, conditions_run_number);
 	}
 	// The master thread owns run-mode publication, so it opens the run streamers
 	// only when at least one digitizer accumulates payload at run scope.
 	if (IsMaster() && need_a_run_streamer) {
-		if (gstreamer_run_map == nullptr) {
-			log->info(1, "Defining run gstreamers for run %1", run);
-			gstreamer_run_map = gstreamer::gstreamersMapPtr(goptions);
-		}
-
-		if (gstreamer_run_map == nullptr) {
-			log->error(
-				1, "%1 gstreamer_run_map is null in master thread  - cannot open connections.", FUNCTION_NAME);
-		}
-
-		for (const auto &[name, gstreamer]: *gstreamer_run_map) {
-			if (gstreamer == nullptr) {
-				log->error(
-					gaction::ERR_STREAMERMAP_NOT_EXISTING, "Null GStreamer entry %1 in master thread", name);
-			}
-
-			if (!gstreamer->openConnection()) {
-				log->error(
-					gaction::ERR_STREAMERMAP_NOT_EXISTING,
-					"Failed to open connection for GStreamer in master thread %1", name);
-			}
-
-			log->info(
-				2,
-				"%1Master Thread: opening connection for %2%3%4 for run %5. Number of events to be "
-				"processed: %6", FUNCTION_NAME, guts::KGRN, name, guts::RST, run, neventsThisRun);
-		}
+		gstreamer_run_map = open_output(run_outputs, -1, conditions_run_number);
 	}
 }
 
-// Close streamers at run end and, when running on the master thread, merge and
+// Flush buffered events at run end and, when running on the master thread, merge and
 // publish the run-level payload accumulated by workers.
 void GRunAction::EndOfRunAction(const G4Run *aRun) {
 	const auto thread_id = G4Threading::G4GetThreadId();
 	const auto runNumber = aRun->GetRunID();
-	const std::string what_am_i = IsMaster() ? "Master" : "Worker";
 	// In MT Geant4 reaches the master here after worker run actions; sequential mode owns both roles.
 	if (sro_factory && IsMaster()) {
 		try { sro_factory->finish_run(aRun->GetNumberOfEvent() == aRun->GetNumberOfEventToBeProcessed()); }
@@ -177,19 +156,13 @@ void GRunAction::EndOfRunAction(const G4Run *aRun) {
 				"%1 gstreamer_map is null in thread %2 - cannot close connections.", FUNCTION_NAME, thread_id);
 		} else {
 			for (const auto &[name, gstreamer]: *gstreamer_threads_map) {
-				log->info(
-					2, "%1 %2 [%3], for run %4 closing connection for gstreamer %5", FUNCTION_NAME, what_am_i,
-					thread_id, runNumber, name);
-
 				if (gstreamer == nullptr) {
 					log->error(
 						gaction::ERR_STREAMERMAP_NOT_EXISTING, "Null GStreamer entry %1 in thread %2", name,
 						thread_id);
 				}
 
-				if (!gstreamer->closeConnection()) {
-					log->error(1, "Failed to close connection for GStreamer %1 in thread %2", name, thread_id);
-				}
+				gstreamer->flush();
 			}
 		}
 	}
@@ -230,7 +203,7 @@ void GRunAction::EndOfRunAction(const G4Run *aRun) {
 			// Create the merged destination lazily only if there is at least one
 			// valid worker contribution to merge.
 			if (merged_run_data == nullptr) {
-				auto merged_header = std::make_unique<GRunHeader>(goptions, runNumber, thread_id);
+				auto merged_header = std::make_unique<GRunHeader>(goptions, conditions_run_number, thread_id);
 				merged_run_data = std::make_shared<GRunDataCollection>(goptions, std::move(merged_header));
 			}
 
@@ -249,18 +222,12 @@ void GRunAction::EndOfRunAction(const G4Run *aRun) {
 		}
 
 		for (const auto &[name, gstreamer]: *gstreamer_run_map) {
-			log->info(
-				2, "%1 %2 for run %3 closing connection for gstreamer %4", FUNCTION_NAME, what_am_i, runNumber,
-				name);
-
 			if (gstreamer == nullptr) {
 				log->error(
 					gaction::ERR_STREAMERMAP_NOT_EXISTING, "Null GStreamer entry %1 in master thread", name);
 			}
 
-			if (!gstreamer->closeConnection()) {
-				log->error(1, "Failed to close connection for GStreamer %1 in master thread", name);
-			}
+			gstreamer->flush();
 		}
 	}
 

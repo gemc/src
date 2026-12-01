@@ -47,6 +47,9 @@ GOptions defineOptions() {
 	help += "13 0.2\n \n";
 	help += guts::GTAB;
 	help += "will simulate 10% of events with run number 11 conditions, 70% for run 12 and 20% for run 13.\n";
+	help += "Weights must be finite and non-negative, with a positive sum. Invalid or incomplete pairs\n";
+	help += "and empty files fail at startup, including with -n=0. All listed runs have their detector\n";
+	help += "conditions checked before events start, even when allocated zero events.\n";
 
 	goptions.defineOption(
 		GVariable("run_weights", std::nullopt, "File with run number and weights"),

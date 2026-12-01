@@ -13,6 +13,7 @@
  *
  * \details
  * GEventHeader stores the minimal identifying metadata for one event:
+ * - the simulation conditions run
  * - a local event number
  * - a thread identifier
  * - a formatted timestamp string
@@ -59,6 +60,7 @@ inline GOptions defineOptions() {
  *
  * \details
  * The object provides a compact event label and provenance bundle containing:
+ * - the simulation conditions run
  * - the local event number
  * - the thread identifier used for diagnostics
  * - a construction-time timestamp string
@@ -79,9 +81,10 @@ public:
 	 * \param gopts Shared options used to configure logging and related behavior.
 	 * \param n     Local event number.
 	 * \param tid   Thread identifier associated with the event.
+	 * \param run   Simulation conditions run number; zero for standalone headers without a run context.
 	 */
-	GEventHeader(const std::shared_ptr<GOptions>& gopts, int n, int tid)
-		: GBase(gopts, GDATAEVENTHEADER_LOGGER), g4localEventNumber(n), threadID(tid) {
+	GEventHeader(const std::shared_ptr<GOptions>& gopts, int n, int tid, int run = 0)
+		: GBase(gopts, GDATAEVENTHEADER_LOGGER), g4localEventNumber(n), threadID(tid), runNumber(run) {
 		timeStamp = assignTimeStamp();
 		log->debug(CONSTRUCTOR, "GEventHeader");
 		log->info(
@@ -134,12 +137,18 @@ public:
 	 */
 	[[nodiscard]] inline int getThreadID() const { return threadID; }
 
+	/// Conditions run disambiguating event numbers that restart between runs.
+	[[nodiscard]] int getRunNumber() const { return runNumber; }
+
 private:
 	/// Event number local to the current run or example sequence.
 	int g4localEventNumber;
 
 	/// Thread identifier used for diagnostics and provenance labeling.
 	int threadID;
+
+	/// Conditions run supplied by the run action, independent of worker-local Geant4 run IDs.
+	int runNumber;
 
 	/**
 	 * \brief Builds the formatted timestamp string using local time.

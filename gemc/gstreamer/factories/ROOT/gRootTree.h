@@ -149,7 +149,8 @@ public:
 	 * \param trueInfoData Raw-pointer view of the detector true-information hits.
 	 * \return \c true on success.
 	 */
-	bool fillTree(const std::vector<const GTrueInfoData*>& trueInfoData, int event_number = -1, int thread_id = -1);
+	bool fillTree(const std::vector<const GTrueInfoData*>& trueInfoData,
+	              int event_number = -1, int thread_id = -1, int run_number = 0);
 
 	/**
 	 * \brief Fill a digitized detector tree with one detector collection.
@@ -159,7 +160,8 @@ public:
 	 * \param digitizedData Raw-pointer view of the detector digitized hits.
 	 * \return \c true on success.
 	 */
-	bool fillTree(const std::vector<const GDigitizedData*>& digitizedData, int event_number = -1, int thread_id = -1);
+	bool fillTree(const std::vector<const GDigitizedData*>& digitizedData,
+	              int event_number = -1, int thread_id = -1, int run_number = 0);
 
 	/**
 	 * \brief Fill a generated-particle tree with one event bank.
@@ -176,7 +178,7 @@ public:
 
 private:
 	bool event_identity_registered = false;
-	void fillEventIdentity(int event_number, int thread_id);
+	void fillEventIdentity(int event_number, int thread_id, int run_number);
 	/// \brief Owned ROOT tree instance receiving all branch data.
 	std::unique_ptr<TTree> root_tree;
 

@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <optional>
 
 /**
  * \file gstreamer.h
@@ -115,6 +116,9 @@ public:
 		flushEventBuffer();
 		return closeConnectionImpl();
 	}
+
+	/// Publish pending events without closing the backend, preserving one file across run boundaries.
+	void flush() { flushEventBuffer(); }
 
 	/**
 	 * \brief Plugin-specific close implementation hook.
@@ -620,10 +624,12 @@ namespace gstreamer {
 	 *
 	 * \param gopts Parsed options container supplying streamer definitions.
 	 * \param thread_id Worker thread id used to specialize output names. The default leaves names unchanged.
+	 * \param run_number When present, append a conditions-run suffix before the thread suffix.
 	 * \return Shared pointer to a constant map from plugin object name to streamer instance.
 	 */
 	inline std::shared_ptr<const gstreamersMap> gstreamersMapPtr(const std::shared_ptr<GOptions>& gopts,
-																 int                              thread_id = -1) {
+	                                                             int thread_id = -1,
+	                                                             std::optional<int> run_number = std::nullopt) {
 		auto log = std::make_shared<GLogger>(gopts, "gstreamersMap worker for thread id" + std::to_string(thread_id),
 											 GSTREAMER_LOGGER);
 
@@ -633,7 +639,9 @@ namespace gstreamer {
 
 		for (const auto& gstreamer_def : gstreamer::getGStreamerDefinition(gopts)) {
 			if (gstreamer_def.format == "sro") { continue; } // Shared GSROFactory owns crate output.
-			auto        gstreamer_def_thread = GStreamerDefinition(gstreamer_def, thread_id);
+			auto definition = gstreamer_def;
+			if (run_number) { definition.rootname += "_run" + std::to_string(*run_number); }
+			auto        gstreamer_def_thread = GStreamerDefinition(definition, thread_id);
 			std::string gstreamer_plugin     = gstreamer_def_thread.gstreamerPluginName();
 			// Key the map by the format-derived plugin name combined with the per-output
 			// rootname so that neither multiple same-format outputs (e.g. two csv files)

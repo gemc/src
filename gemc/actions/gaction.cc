@@ -12,11 +12,13 @@
 // action registration on worker and master execution contexts.
 GAction::GAction(std::shared_ptr<GOptions>                           gopts,
 				 std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
-				 std::shared_ptr<GAnalysisAccumulator>                analyzer) :
+				 std::shared_ptr<GAnalysisAccumulator>                analyzer,
+	                 std::shared_ptr<const std::atomic<int>> run_context) :
 	GBase(gopts, GACTION_LOGGER),
 	goptions(std::move(gopts)),
 	digitization_routines_map(std::move(digi_map)),
 	analysis_accumulator(std::move(analyzer)),
+	conditions_run(std::move(run_context)),
 	sro_factory(GSROFactory::from_options(goptions)),
 	sharedParticles_(std::make_shared<std::vector<GparticlePtr>>(
 	    gparticle::getGParticlesFromOption(goptions, log))) {
@@ -32,7 +34,8 @@ GAction::GAction(std::shared_ptr<GOptions>                           gopts,
 void GAction::BuildForMaster() const {
 	log->debug(NORMAL, "%1", FUNCTION_NAME);
 
-	SetUserAction(new GRunAction(goptions, digitization_routines_map, analysis_accumulator, sro_factory));
+	SetUserAction(new GRunAction(goptions, digitization_routines_map, analysis_accumulator,
+	                            sro_factory, conditions_run));
 }
 
 // Register the worker-thread actions.
@@ -48,7 +51,8 @@ void GAction::Build() const {
 
 	// The run action is shared conceptually across the worker-thread lifecycle and
 	// is passed to the event action so event processing can access run services.
-	auto* run_action = new GRunAction(goptions, digitization_routines_map, analysis_accumulator, sro_factory);
+	auto* run_action = new GRunAction(goptions, digitization_routines_map, analysis_accumulator,
+	                                  sro_factory, conditions_run);
 	SetUserAction(run_action);
 
 	std::shared_ptr<GTrackProvenance> track_provenance;

@@ -9,8 +9,10 @@
 #include "gdynamicdigitizationConventions.h"
 
 // c++
+#include <cmath>
 #include <fstream>
 #include <random>
+#include <sstream>
 #include <utility>
 
 // geant4
@@ -37,9 +39,9 @@ void closeOpenGeometryBeforeBeamOn(const std::shared_ptr<GLogger>& log) {
 EventDispenser::EventDispenser(
 	const std::shared_ptr<GOptions>& gopt,
 	const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
-	std::shared_ptr<GAnalysisAccumulator> analyzer)
+	std::shared_ptr<GAnalysisAccumulator> analyzer, std::shared_ptr<std::atomic<int>> run_context)
 	: GBase(gopt, EVENTDISPENSER_LOGGER), gDigitizationMap(gdynamicDigitizationMap),
-	  analysisAccumulator(std::move(analyzer)) {
+	  analysisAccumulator(std::move(analyzer)), conditions_run(std::move(run_context)) {
 	// Retrieve configuration parameters from GOptions.
 	const auto filename = gopt->getOptionalScalarString("run_weights");
 	userRunno        = gopt->getRequiredScalarInt("run");
@@ -54,11 +56,8 @@ EventDispenser::EventDispenser(
 		}
 	}
 
-	// If there are no events to process, keep the object in an initialized-but-idle state.
-	if (neventsToProcess == 0) return;
-
 	// If no file is provided, use the user-specified run number (single-run mode).
-	if (!filename && neventsToProcess > 0) {
+	if (!filename) {
 		runEvents[userRunno] = neventsToProcess;
 		return;
 	}
@@ -66,10 +65,9 @@ EventDispenser::EventDispenser(
 		// Multi-run mode: a filename was specified; attempt to open the run weights input file.
 		ifstream in(filename->c_str());
 		if (!in) {
-			// Keep behavior unchanged: log error and continue with an empty distribution.
 			log->error(
 				eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
-				"Error: can't open run weights input file >%1<. Check your spelling. Exiting.", *filename);
+				"RUN_WEIGHTS error: Cannot open %1.", *filename);
 		}
 		else {
 			log->info(1, "Loading run weights from %1", *filename);
@@ -78,10 +76,37 @@ EventDispenser::EventDispenser(
 			// The order of insertion into listOfRuns reflects the file order and may be used by clients.
 			int    run;
 			double weight;
-			while (in >> run >> weight) {
+			string runToken, weightToken;
+			while (true) {
+				in >> ws;
+				if (in.eof()) { break; }
+				in >> runToken;
+				istringstream runInput(runToken);
+				if (!in || !(runInput >> run) || !runInput.eof()) {
+					log->error(eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
+					           "RUN_WEIGHTS error: Invalid run number in %1.", *filename);
+				}
+				in >> weightToken;
+				istringstream weightInput(weightToken);
+				if (!in || !(weightInput >> weight) || !weightInput.eof() ||
+				    !std::isfinite(weight) || weight < 0) {
+					log->error(eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
+					           "RUN_WEIGHTS error: Missing or invalid weight for run %1 in %2.",
+					           run, *filename);
+				}
 				listOfRuns.push_back(run);
 				runWeights[run] = weight;
 				runEvents[run]  = 0; // initialize per-run counters before distribution
+			}
+			if (runWeights.empty()) {
+				log->error(eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
+				           "RUN_WEIGHTS error: Empty file %1 (job run %2).", *filename, userRunno);
+			}
+			double totalWeight = 0;
+			for (const auto& entry : runWeights) { totalWeight += entry.second; }
+			if (!std::isfinite(totalWeight) || totalWeight <= 0) {
+				log->error(eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
+				           "RUN_WEIGHTS error: Weights in %1 must have a finite positive sum.", *filename);
 			}
 
 			// Distribute the total number of events among runs according to their weights.
@@ -106,10 +131,12 @@ EventDispenser::EventDispenser(
 void EventDispenser::setNumberOfEvents(int nevents_to_process) {
 	runEvents.clear();
 	runEvents[userRunno] = nevents_to_process;
+	configuredRunsPrepared = false;
 }
 
 void EventDispenser::resetRunContext() {
 	currentRunno.reset();
+	configuredRunsPrepared = false;
 }
 
 
@@ -125,12 +152,6 @@ void EventDispenser::distributeEvents(int nevents_to_process) {
 	// once and scale each draw by it, so non-normalized weights distribute events correctly.
 	double totalWeight = 0;
 	for (const auto& weight : runWeights) { totalWeight += weight.second; }
-	if (totalWeight <= 0) {
-		log->error(
-			eventDispenser::ERR_EVENTDISTRIBUTIONFILENOTFOUND,
-			"Run weights sum to %1 (must be > 0). Check your run weights file.", totalWeight);
-		return;
-	}
 
 	// For each event, select a run by comparing a random draw to the cumulative weight intervals.
 	for (int i = 0; i < nevents_to_process; i++) {
@@ -139,7 +160,7 @@ void EventDispenser::distributeEvents(int nevents_to_process) {
 		double cumulativeWeight = 0;
 		for (const auto& weight : runWeights) {
 			cumulativeWeight += weight.second;
-			if (randomNumber <= cumulativeWeight) {
+			if (randomNumber < cumulativeWeight) {
 				runEvents[weight.first]++;
 				break;
 			}
@@ -157,7 +178,21 @@ int EventDispenser::getTotalNumberOfEvents() const {
 }
 
 
-void EventDispenser::prepareRun(int runNumber) {
+vector<int> EventDispenser::configuredRuns() const {
+	vector<int> runs;
+	for (const auto& [run, count] : runEvents) { runs.push_back(run); }
+	return runs;
+}
+
+void EventDispenser::prepareConfiguredRuns() {
+	if (configuredRunsPrepared) { return; }
+	// Validate in reverse order so the first conditions run is ready without an extra reload.
+	const auto runs = configuredRuns();
+	for (auto run = runs.rbegin(); run != runs.rend(); ++run) { loadRunConditions(*run); }
+	configuredRunsPrepared = true;
+}
+
+void EventDispenser::loadRunConditions(int runNumber) {
 	// Load constants and translation tables if the run number has changed.
 	if (!currentRunno || runNumber != *currentRunno) {
 		// Iterate the (plugin name -> digitization routine) map.
@@ -170,14 +205,30 @@ void EventDispenser::prepareRun(int runNumber) {
 			log->debug(
 				NORMAL, "%1Calling %2 loadConstants for run %3 with variation %4", FUNCTION_NAME, plugin,
 				runNumber, variation);
-			if (digiRoutine->loadConstants(runNumber, variation) == false) {
+			bool constantsLoaded = false;
+			try {
+				constantsLoaded = digiRoutine->loadConstants(runNumber, variation);
+			} catch (const std::exception& error) {
+				log->error(ERR_LOADCONSTANTFAIL,
+				           "%1 startup failed for run %2 with variation %3: %4",
+				           plugin, runNumber, variation, error.what());
+			}
+			if (!constantsLoaded) {
 				log->error(
 					ERR_LOADCONSTANTFAIL, "Failed to load constants for %1 for run %2 with variation %3",
 					plugin, runNumber, variation);
 			}
 
 			log->debug(NORMAL, "%1Calling %2 loadTT for run %3", FUNCTION_NAME, plugin, runNumber);
-			if (digiRoutine->loadTT(runNumber, variation) == false) {
+			bool translationLoaded = false;
+			try {
+				translationLoaded = digiRoutine->loadTT(runNumber, variation);
+			} catch (const std::exception& error) {
+				log->error(ERR_LOADTTFAIL,
+				           "%1 translation table failed for run %2 with variation %3: %4",
+				           plugin, runNumber, variation, error.what());
+			}
+			if (!translationLoaded) {
 				log->error(
 					ERR_LOADTTFAIL, "Failed to load translation table for %1 for run %2 with variation %3",
 					plugin, runNumber, variation);
@@ -185,6 +236,12 @@ void EventDispenser::prepareRun(int runNumber) {
 		}
 		currentRunno = runNumber;
 	}
+}
+
+void EventDispenser::prepareRun(int runNumber) {
+	prepareConfiguredRuns();
+	loadRunConditions(runNumber);
+	if (conditions_run) { conditions_run->store(runNumber); }
 
 	if (analysisAccumulator != nullptr) { analysisAccumulator->setCurrentRunNumber(runNumber); }
 	// Tag the next G4Run with this run number. Guarded because standalone/unit-test
@@ -200,6 +257,7 @@ void EventDispenser::prepareRun(int runNumber) {
 // - For each run, loads run-dependent constants/TT via digitization routines (if run changed).
 // - Dispatches the events to Geant4 via \c /run/beamOn.
 int EventDispenser::processEvents() {
+	prepareConfiguredRuns();
 	// Get the Geant4 UI manager pointer used to apply macro commands.
 	G4UImanager* g4uim = G4UImanager::GetUIpointer();
 
@@ -207,6 +265,7 @@ int EventDispenser::processEvents() {
 	for (auto& run : runEvents) {
 		int runNumber = run.first;
 		int nevents   = run.second;
+		if (nevents <= 0) { continue; }
 
 		prepareRun(runNumber);
 		log->info(1, "Starting run %1 with %2 events.", runNumber, nevents);

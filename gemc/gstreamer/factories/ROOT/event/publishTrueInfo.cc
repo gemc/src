@@ -14,7 +14,8 @@ bool GstreamerRootFactory::publishEventTrueInfoDataImpl(const std::string&      
 	if (!trueInfoData.empty()) {
 		const auto& trueInforDataTree = getOrInstantiateTrueInfoDataTree(detectorName, trueInfoData.front());
 
-		return trueInforDataTree->fillTree(trueInfoData, current_event_number, current_thread_id);
+		return trueInforDataTree->fillTree(
+			trueInfoData, current_event_number, current_thread_id, current_run_number);
 	}
 
 	return false;

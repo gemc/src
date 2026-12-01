@@ -117,6 +117,12 @@
  * The old jlabsro factory and its fixed binary layout are replaced by this implementation API.
  *
  * \section gstreamer_ownership Ownership and lifecycle
+ * Upcoming in the next release, \c runs_to_separate_files defaults to false: runs in one job append to
+ * the same ordinary event/run outputs. When true, \c _run<conditions-run> precedes the worker suffix.
+ * Writers remain open across runs and are finalized at job shutdown, including when an earlier run is
+ * revisited. A new GEMC invocation replaces files from earlier jobs. SRO retains implementation-owned naming.
+ * Event records carry the conditions run alongside their thread and local event identifiers.
+ *
  * The module is designed around explicit ownership boundaries:
  * - Configuration is provided through GOptions.
  * - Streamer definitions are represented by GStreamerDefinition values.

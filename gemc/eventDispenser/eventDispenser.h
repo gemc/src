@@ -5,6 +5,7 @@
 #include <gemc/gdynamicDigitization/gdynamicdigitization.h>
 
 #include <chrono>
+#include <atomic>
 #include <map>
 #include <memory>
 #include <optional>
@@ -49,10 +50,12 @@ public:
 	 * \param gdynamicDigitizationMap Map of dynamic digitization routines used to load run-dependent
 	 *        constants and translation tables.
 	 * \param analysisAccumulator GUI-only Analyzer service; null in batch mode.
+	 * \param conditions_run Shared run number updated before dispatching events or a startup macro.
 	 */
 	EventDispenser(const std::shared_ptr<GOptions>&                                 gopt,
 	               const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
-	               std::shared_ptr<GAnalysisAccumulator> analysisAccumulator = nullptr);
+	               std::shared_ptr<GAnalysisAccumulator> analysisAccumulator = nullptr,
+	               std::shared_ptr<std::atomic<int>> conditions_run = nullptr);
 
 private:
 	/**
@@ -69,8 +72,11 @@ private:
 	/// True when the configured viewer is TOOLSSG_OFFSCREEN; triggers screenshot commands after BeamOn.
 	bool offscreen_screenshots = false;
 
-	/// Most recently processed run number, absent before the first run or after a context reset.
+	/// Most recently loaded conditions run, absent before preparation or after a context reset.
 	std::optional<int> currentRunno;
+
+	/// True after all configured runs have passed conditions loading for the current geometry.
+	bool configuredRunsPrepared = false;
 
 	/** @} */
 
@@ -112,6 +118,9 @@ private:
 	 */
 	void distributeEvents(int nevents_to_process);
 
+	/// Load constants and translation tables, reporting plugin exceptions with their run and variation.
+	void loadRunConditions(int runNumber);
+
 	/**
 	 * \brief Advances the internal run index by one.
 	 *
@@ -133,6 +142,7 @@ private:
 
 	/** \brief GUI-only service that communicates the simulation run number to worker shards. */
 	std::shared_ptr<GAnalysisAccumulator> analysisAccumulator;
+	std::shared_ptr<std::atomic<int>> conditions_run;
 
 public:
 	/**
@@ -171,6 +181,22 @@ public:
 	 * \return The total number of events assigned across all runs.
 	 */
 	[[nodiscard]] int getTotalNumberOfEvents() const;
+
+	/**
+	 * \brief Returns all configured runs, including runs allocated zero events.
+	 *
+	 * With no weights file, this includes the default run even when \c -n=0.
+	 */
+	[[nodiscard]] std::vector<int> configuredRuns() const;
+
+	/**
+	 * \brief Validate every configured run before opening output or executing user commands.
+	 *
+	 * Call after geometry initialization. Existing loadConstants/loadTT hooks check each run; the first
+	 * run's conditions are left active. Repeated calls are cached until resetRunContext() or
+	 * setNumberOfEvents() invalidates the preparation. No events or output connections are created.
+	 */
+	void prepareConfiguredRuns();
 
 	/**
 	 * \brief Processes all runs by initializing digitization routines and dispatching events.

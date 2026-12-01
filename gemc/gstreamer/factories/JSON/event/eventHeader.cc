@@ -29,6 +29,7 @@ bool GstreamerJsonFactory::publishEventHeaderImpl(const std::unique_ptr<GEventHe
 	// so this method only appends the header fields themselves.
 	current_event << "\"timestamp\": \"" << jsonEscape(timestamp) << "\""
 				  << ", \"thread_id\": " << thread_id
+				  << ", \"run\": " << gevent_header->getRunNumber()
 				  << ", \"g4local_event\": " << gevent_header->getG4LocalEvn();
 	current_event << "}"; // close the "header" object opened in startEventImpl
 

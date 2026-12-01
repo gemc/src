@@ -7,6 +7,7 @@
 bool GstreamerCsvFactory::publishEventHeaderImpl([[maybe_unused]] const std::unique_ptr<GEventHeader>& gevent_header) {
 	timestamp = gevent_header->getTimeStamp();
 	thread_id = gevent_header->getThreadID();
+	runId = gevent_header->getRunNumber();
 
 	return true;
 }

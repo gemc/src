@@ -374,6 +374,7 @@ public:
      * \brief Implementation hook for constant loading.
      *
      * Default implementation does nothing and returns true.
+     * Replace any previous run's state: startup validation may load other configured runs before transport.
      *
      * \param runno Run number.
      * \param variation Variation string.
@@ -404,6 +405,7 @@ public:
      * \brief Implementation hook for translation table loading.
      *
      * Default implementation does nothing and returns true.
+     * Replace any previous run's table: startup validation may call this hook before transport starts.
      *
      * \param runno Run number.
      * \param variation Variation string.
@@ -574,8 +576,8 @@ public:
      *
      * Wrapper called automatically by the event action after digitizeHit(). It delegates to the
      * plugin when the system is listed in \c -applyThresholds or the plugin declares its
-     * threshold intrinsic. Returning true drops the digitized hit; it also drops the true-info row
-     * when the rejecting policy is intrinsic (matching GEMC2) or \c also_reject_true_info is set.
+     * threshold intrinsic. Returning true drops the digitized hit; the true-info row is retained
+     * unless \c also_reject_true_info is set, including for intrinsic thresholds.
      *
      * \param ghit The hit being digitized.
      * \param digitizedData The digitized record produced by digitizeHit().
@@ -611,8 +613,8 @@ public:
      * Wrapper called automatically by the event action after digitizeHit(). It delegates to the
      * plugin when the system is listed in \c -applyInefficiencies or the plugin declares its
      * efficiency policy intrinsic. The callback may mutate the digitized record; returning true
-     * drops it, and also drops the true-info row when the policy is intrinsic (matching GEMC2) or
-     * \c also_reject_true_info is set.
+     * drops it. The true-info row is retained unless \c also_reject_true_info is set, including
+     * for intrinsic efficiency policies.
      *
      * \param ghit The hit being digitized.
      * \param digitizedData The digitized record produced by digitizeHit().

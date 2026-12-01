@@ -155,6 +155,33 @@ test('geant4_macro',
      suite: 'macro',
      timeout: 180)
 
+event_dispenser_preparation = executable('test_event_dispenser_preparation',
+    'event_dispenser_preparation.cc',
+    include_directories: gemc_includes,
+    dependencies: gui_probe_dependencies,
+    link_with: all_libs,
+    export_dynamic: true)
+test('event_dispenser_preparation', event_dispenser_preparation,
+     args: ['-n=0'], env: project_test_env, suite: 'eventDispenser')
+test('event_dispenser_preparation_weighted', event_dispenser_preparation,
+     args: ['-n=0', '-run_weights=' + meson.project_source_root() /
+            'gemc/eventDispenser/examples/runWeights.txt'],
+     env: project_test_env, suite: 'eventDispenser')
+
+run_preparation_probe = shared_module('run_preparation_probe',
+    'run_preparation_plugin.cc',
+    include_directories: gemc_includes,
+    dependencies: declare_dependency(dependencies: [yaml_cpp_dep, clhep_deps, geant4_core_deps])
+                  .partial_dependency(compile_args: true, includes: true),
+    name_prefix: '',
+    name_suffix: 'gplugin',
+    override_options: ['b_lundef=false'])
+test('run_preparation', python_exe,
+     args: [files('run_preparation.py'), gemc, run_preparation_probe,
+            '--plugin-path=' + build_root],
+     depends: plugin_target_maps.values(),
+     env: project_test_env, suite: 'eventDispenser', timeout: 180)
+
 g4objects = {
     'G4Box'    : '10 10 10 cm',
     'G4Tubs'   : '0, 20, 40, 0, 360 cm deg',
@@ -267,6 +294,14 @@ run_normalization = executable('test_run_normalization',
     dependencies: gui_probe_dependencies,
     link_with: all_libs,
     export_dynamic: true)
+run_output_args = [files('run_output_files.py'), gemc, run_normalization, '--plugin-path=' + build_root]
+if root_dep.found()
+    run_output_args += '--root'
+endif
+test('run_output_files', python_exe,
+     args: run_output_args,
+     depends: plugin_target_maps.values(),
+     env: project_test_env, suite: 'gstreamer', timeout: 180)
 test('sparse_hit_collections', python_exe,
      args: [files('sparse_hit_collections.py'), sparse_hit_collections, get_option('prefix'), '--plugin-path=' + build_root],
      depends: plugin_target_maps.values(),

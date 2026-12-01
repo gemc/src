@@ -22,6 +22,7 @@ GRootTree::GRootTree([[maybe_unused]] const std::unique_ptr<GEventHeader>& geven
 
 	registerVariable("g4localEventNumber", gevent_header->getG4LocalEvn());
 	registerVariable("threadID", gevent_header->getThreadID());
+	registerVariable("runNumber", gevent_header->getRunNumber());
 	registerVariable("timeStamp", gevent_header->getTimeStamp());
 }
 
@@ -34,10 +35,12 @@ bool GRootTree::fillTree(const std::unique_ptr<GEventHeader>& gevent_header) {
 	// Clear the vectors backing the branches before writing the next entry.
 	intVarsMap["g4localEventNumber"].clear();
 	intVarsMap["threadID"].clear();
+	intVarsMap["runNumber"].clear();
 	stringVarsMap["timeStamp"].clear();
 
 	intVarsMap["g4localEventNumber"].emplace_back(gevent_header->getG4LocalEvn());
 	intVarsMap["threadID"].emplace_back(gevent_header->getThreadID());
+	intVarsMap["runNumber"].emplace_back(gevent_header->getRunNumber());
 	stringVarsMap["timeStamp"].emplace_back(gevent_header->getTimeStamp());
 
 	root_tree->Fill();
@@ -156,7 +159,8 @@ GRootTree::GRootTree(const std::string&        detectorName,
 
 
 // fill the True Info Tree
-bool GRootTree::fillTree(const std::vector<const GTrueInfoData*>& trueInfoData, int event_number, int thread_id) {
+bool GRootTree::fillTree(const std::vector<const GTrueInfoData*>& trueInfoData,
+                         int event_number, int thread_id, int run_number) {
 	// Reset all branch vectors before repopulating them for this detector collection.
 	for (auto& [varname, values] : intVarsMap) { values.clear(); }
 	for (auto& [varname, values] : doubleVarsMap) { values.clear(); }
@@ -174,14 +178,15 @@ bool GRootTree::fillTree(const std::vector<const GTrueInfoData*>& trueInfoData, 
 		for (auto& [varname, value] : dataHits->getStringVariablesMap()) { stringVarsMap[varname].push_back(value); }
 	}
 
-	fillEventIdentity(event_number, thread_id);
+	fillEventIdentity(event_number, thread_id, run_number);
 	root_tree->Fill();
 
 	return true;
 }
 
 // fill the Digitized Data Tree
-bool GRootTree::fillTree(const std::vector<const GDigitizedData*>& digitizedData, int event_number, int thread_id) {
+bool GRootTree::fillTree(const std::vector<const GDigitizedData*>& digitizedData,
+                         int event_number, int thread_id, int run_number) {
 	// Reset all branch vectors before repopulating them for this detector collection.
 	for (auto& [varname, values] : intVarsMap) { values.clear(); }
 	for (auto& [varname, values] : doubleVarsMap) { values.clear(); }
@@ -199,7 +204,7 @@ bool GRootTree::fillTree(const std::vector<const GDigitizedData*>& digitizedData
 		for (auto& [varname, value] : dataHits->getIntObservablesMap(0)) { intVarsMap[varname].push_back(value); }
 		for (auto& [varname, value] : dataHits->getDblObservablesMap(0)) { doubleVarsMap[varname].push_back(value); }
 	}
-	fillEventIdentity(event_number, thread_id);
+	fillEventIdentity(event_number, thread_id, run_number);
 	root_tree->Fill();
 
 	return true;
@@ -296,10 +301,10 @@ void GRootTree::registerVariable(const std::string& varname, [[maybe_unused]] co
 }
 
 // Event trees remain sparse; these keys identify the matching header/generated entry.
-void GRootTree::fillEventIdentity(int event_number, int thread_id) {
+void GRootTree::fillEventIdentity(int event_number, int thread_id, int run_number) {
 	if (event_number < 0) { return; } // Run-integrated trees have no event identity.
 	if (!event_identity_registered) {
-		for (const auto* key : {"g4localEventNumber", "threadID"}) {
+		for (const auto* key : {"g4localEventNumber", "threadID", "runNumber"}) {
 			if (intVarsMap.contains(key) || doubleVarsMap.contains(key) || stringVarsMap.contains(key)) {
 				log->error(gstreamer::ERR_PUBLISH_ERROR, "Detector variable %1 conflicts with reserved ROOT event metadata.", key);
 			}
@@ -309,4 +314,5 @@ void GRootTree::fillEventIdentity(int event_number, int thread_id) {
 	}
 	intVarsMap["g4localEventNumber"] = {event_number};
 	intVarsMap["threadID"] = {thread_id};
+	intVarsMap["runNumber"] = {run_number};
 }

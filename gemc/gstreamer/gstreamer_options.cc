@@ -56,6 +56,11 @@ vector<GStreamerDefinition> getGStreamerDefinition(const std::shared_ptr<GOption
 // by dependent modules used together with the streaming layer.
 GOptions defineOptions() {
 	GOptions goptions(GSTREAMER_LOGGER);
+	goptions.defineSwitch(
+		"runs_to_separate_files",
+		"Write each conditions run to files with _run<run> before any thread suffix. Default: false; "
+		"runs in this job append to the same output. Files are finalized at job shutdown. "
+		"This applies to ordinary event/run outputs; SRO filenames are implementation-defined.");
 
 	// User-facing CLI help for the -gstreamer structured option.
 	// The file extension is added automatically by the selected plugin.

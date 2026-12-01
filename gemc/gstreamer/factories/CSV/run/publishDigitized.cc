@@ -16,7 +16,7 @@ bool GstreamerCsvFactory::publishRunDigitizedDataImpl(const std::string&        
 	// the detector schema observed in the data.
 	if (!is_first_event_with_digidata) {
 		if (digitizedData.size() > 0) {
-			ofile_digitized << "evn, timestamp, thread_id, detector, ";
+			ofile_digitized << "evn, run, timestamp, thread_id, detector, ";
 			auto first_hit = digitizedData[0];
 
 			const auto& imap = first_hit->getIntObservablesMap(0);
@@ -51,7 +51,8 @@ bool GstreamerCsvFactory::publishRunDigitizedDataImpl(const std::string&        
 			size_t total = dmap.size();
 			size_t i     = 0;
 
-			ofile_digitized << event_number << ", " << timestamp << ", " << thread_id << ", " << detectorName << ", ";
+			ofile_digitized << event_number << ", " << runId << ", " << timestamp << ", "
+			                << thread_id << ", " << detectorName << ", ";
 
 			for (const auto& [name, value] : getIdentityMap(digi_hit->getIdentity())) { ofile_digitized << value << ", "; }
 			for (const auto& [variableName, value] : imap) { ofile_digitized << value << ", "; }

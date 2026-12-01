@@ -334,6 +334,17 @@ The output layer is plugin-based. Built-in streamer formats include:
 | `json`  | Structured event output                                                                                          |
 | `root`  | ROOT TTrees, available when GEMC is built with ROOT                                                              |
 
+Upcoming in the next release, runs in one GEMC job append to the same output files by default. Enable
+`-runs_to_separate_files=true` to put each conditions run in its own files, for example
+`out_run18305_t0.json` and `out_run18306_t0.json`. The `_t0` suffix still identifies the worker; integrated
+run output has no worker suffix. Returning to an earlier run preserves that run's existing data.
+Files are finalized when the job exits. Files from earlier GEMC invocations are replaced.
+
+Event records include the conditions run as `run` in JSON and CSV, `runNumber` in ROOT headers and detector
+trees, and `run` in ASCII headers. Use this field to select a conditions run in combined files. Local event
+numbers can repeat when the same run is processed again. The option applies to ordinary event/run outputs;
+SRO naming belongs to its implementation.
+
 Upcoming in the next release, track provenance can be enabled for event output:
 
 ```shell

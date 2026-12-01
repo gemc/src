@@ -46,7 +46,8 @@ bool GstreamerCsvFactory::openConnection() {
 				gstreamer::ERR_CANTOPENOUTPUT, "%1 could not open file %2", SFUNCTION_NAME,
 				filename_generated());
 		}
-		ofile_generated << "evn, timestamp, thread_id, bank, name, pid, type, multiplicity, p, theta, phi, vx, vy, vz\n";
+		ofile_generated << "evn, run, timestamp, thread_id, bank, name, pid, type, multiplicity, "
+		                   "p, theta, phi, vx, vy, vz\n";
 		log->info(1, "%1GstreamerCsvFactory: opened file %2", SFUNCTION_NAME, filename_generated());
 	}
 
@@ -58,7 +59,8 @@ bool GstreamerCsvFactory::openConnection() {
 				gstreamer::ERR_CANTOPENOUTPUT, "%1 could not open file %2", SFUNCTION_NAME,
 				filename_generated_tracked());
 		}
-		ofile_generated_tracked << "evn, timestamp, thread_id, bank, name, pid, type, multiplicity, p, theta, phi, vx, vy, vz\n";
+		ofile_generated_tracked << "evn, run, timestamp, thread_id, bank, name, pid, type, multiplicity, "
+		                   "p, theta, phi, vx, vy, vz\n";
 		log->info(1, "%1GstreamerCsvFactory: opened file %2", SFUNCTION_NAME, filename_generated_tracked());
 	}
 
@@ -120,7 +122,8 @@ bool GstreamerCsvFactory::publishEventGeneratedParticlesImpl(const std::string& 
 	}
 
 	for (const auto& particle : particles) {
-		stream << event_number << ", " << timestamp << ", " << thread_id << ", " << bankName << ", "
+		stream << event_number << ", " << runId << ", " << timestamp << ", "
+		       << thread_id << ", " << bankName << ", "
 		       << particle.name << ", "
 		       << particle.pid << ", "
 		       << particle.type << ", "
@@ -144,11 +147,11 @@ bool GstreamerCsvFactory::publishEventAncestorsImpl(const GAncestorBank& ancesto
 				gstreamer::ERR_CANTOPENOUTPUT, "%1 could not open file %2", SFUNCTION_NAME,
 				filename_ancestors());
 		}
-		ofile_ancestors << "evn, timestamp, thread_id, pid, tid, mtid, trackE, px, py, pz, vx, vy, vz\n";
+		ofile_ancestors << "evn, run, timestamp, thread_id, pid, tid, mtid, trackE, px, py, pz, vx, vy, vz\n";
 	}
 
 	for (const auto& ancestor : ancestors) {
-		ofile_ancestors << event_number << ", " << timestamp << ", " << thread_id << ", "
+		ofile_ancestors << event_number << ", " << runId << ", " << timestamp << ", " << thread_id << ", "
 		                << ancestor.pid << ", " << ancestor.tid << ", " << ancestor.mtid << ", "
 		                << ancestor.trackE << ", " << ancestor.px << ", " << ancestor.py << ", "
 		                << ancestor.pz << ", " << ancestor.vx << ", " << ancestor.vy << ", "

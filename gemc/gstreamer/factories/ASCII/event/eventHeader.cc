@@ -12,6 +12,7 @@ bool GstreamerTextFactory::publishEventHeaderImpl([[maybe_unused]] const std::un
 	}
 
 	ofile << guts::GTAB << "Header Bank {\n";
+	ofile << guts::GTABTAB << " run: " << gevent_header->getRunNumber() << "\n";
 	ofile << guts::GTABTAB << " time: " << gevent_header->getTimeStamp() << "\n";
 	ofile << guts::GTABTAB << " thread id: " << gevent_header->getThreadID() << "\n";
 	ofile << guts::GTAB << "}\n";

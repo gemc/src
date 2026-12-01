@@ -16,7 +16,7 @@ bool GstreamerCsvFactory::publishEventTrueInfoDataImpl(const std::string&       
 	// reflect the actual variable schema.
 	if (!is_first_event_with_truedata) {
 		if (trueInfoData.size() > 0) {
-			ofile_true_info << "evn, timestamp, thread_id, detector, ";
+			ofile_true_info << "evn, run, timestamp, thread_id, detector, ";
 			auto first_hit = trueInfoData[0];
 
 			const auto& smap = first_hit->getStringVariablesMap();
@@ -51,7 +51,8 @@ bool GstreamerCsvFactory::publishEventTrueInfoDataImpl(const std::string&       
 			size_t total = dmap.size();
 			size_t i     = 0;
 
-			ofile_true_info << event_number << ", " << timestamp << ", " << thread_id << ", " << detectorName << ", ";
+			ofile_true_info << event_number << ", " << runId << ", " << timestamp << ", "
+			                << thread_id << ", " << detectorName << ", ";
 
 			for (const auto& [name, value] : getIdentityMap(trueInfoHit->getIdentity())) { ofile_true_info << value << ", "; }
 			for (const auto& [variableName, value] : smap) { ofile_true_info << value << ", "; }
