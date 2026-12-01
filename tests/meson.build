@@ -262,6 +262,10 @@ material_optics = executable('test_material_optics', 'material_optics.cc',
     link_with: all_libs)
 test('material_optics', material_optics, suite: 'gsystem')
 
+test('goptions_roundtrip', python_exe,
+     args: [files('goptions_roundtrip.py'), gemc, '--plugin-path=' + build_root],
+     depends: plugin_target_maps.values(),
+     env: project_test_env, suite: 'goptions')
 sparse_hit_collections = executable('test_sparse_hit_collections',
     files('sparse_hit_collections.cc', '../gemc_options.cc') + qrc_gemc_sources,
     include_directories: gemc_includes,
