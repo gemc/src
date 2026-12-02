@@ -59,9 +59,10 @@ def main():
                 capture_output=True, text=True, timeout=30,
             )
             output = result.stdout + result.stderr
-            assert (result.returncode == 0) == success, output
+            diagnostic = f"Case {case_number}: {arguments}, return code {result.returncode}\n{output}"
+            assert (result.returncode == 0) == success, diagnostic
             if not success:
-                assert result.returncode > 0, "Failure must exit cleanly, without a signal:\n" + output
+                assert result.returncode > 0, "Failure must exit cleanly, without a signal:\n" + diagnostic
                 assert not list(directory.glob("*.json")), output
                 assert "Starting event n." not in output, output
             events = []

@@ -9,6 +9,8 @@
 #include "G4UIsession.hh"
 #include <array>
 #include <atomic>
+#include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -248,7 +250,9 @@ public:
 	 * - The provided message.
 	 * - The explicit exit code line.
 	 *
-	 * Then it terminates the process via \c std::exit(exit_code).
+	 * Then it terminates the process with the supplied exit code. On Linux, output is flushed and
+	 * \c std::_Exit is used to avoid Geant4 static teardown after a fatal error; other platforms use
+	 * \c std::exit.
 	 *
 	 * @tparam Args Variadic template parameters for any streamable types.
 	 * \param exit_code The program exit code to return to the calling environment.
@@ -263,7 +267,15 @@ public:
 		G4cerr << guts::FATALERRORL << header_string() << guts::KRED << text << guts::RST << G4endl;
 		G4cerr << guts::FATALERRORL << header_string() << guts::KRED << "Exit Code: " << exit_code << guts::RST
 		       << G4endl;
+#if defined(__linux__)
+		// Match the Linux batch exit: Geant4 static teardown can double-free visualization state.
+		G4cout.flush();
+		G4cerr.flush();
+		std::fflush(nullptr);
+		std::_Exit(exit_code);
+#else
 		std::exit(exit_code);
+#endif
 	}
 
 	/**
