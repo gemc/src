@@ -1,3 +1,6 @@
+# Install beside gemc so the helper can locate this installation's examples after relocation.
+install_data('gemc-example', install_dir: get_option('bindir'), install_mode: 'rwxr-xr-x')
+
 # gemc executable.
 #
 # This target lives in bin/ on purpose: Meson derives an executable's build-tree output path from

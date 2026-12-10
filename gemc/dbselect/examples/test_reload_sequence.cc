@@ -40,6 +40,7 @@
 
 // c++
 #include <atomic>
+#include <cstddef>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -74,8 +75,8 @@ public:
         // G4HCofThisEvent::GetHC / GetNumberOfCollections are not marked const in G4 11.4.
         auto* hc = const_cast<G4HCofThisEvent*>(event->GetHCofThisEvent());
         if (!hc) return;
-        for (G4int i = 0; i < hc->GetCapacity(); ++i) {
-            auto* col = static_cast<GHitsCollection*>(hc->GetHC(i));
+        for (std::size_t i = 0; i < hc->GetCapacity(); ++i) {
+            auto* col = static_cast<GHitsCollection*>(hc->GetHC(static_cast<G4int>(i)));
             if (!col || col->GetSize() == 0) continue;
             const std::string sdName = col->GetSDname();
             if (sdName == "flux")

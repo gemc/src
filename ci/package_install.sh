@@ -47,6 +47,7 @@ rm -rf "${package_root}/python_env"
 # Keep the installed bin directory small and predictable.
 keep_bins=(
   gemc
+  gemc-example
   test_gdata_event_verbose
   test_ghit
   test_gstreamer_csv

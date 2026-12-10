@@ -130,6 +130,20 @@ The fastest way to try GEMC is through the examples:
 - [Documentation and examples](https://gemc.github.io/home/)
 - [Examples gallery](https://gemc.github.io/home/examples/)
 
+**Upcoming with the next release:** copy an installed example into your current directory with
+`gemc-example`, without setting `GEMC_HOME`:
+
+```shell
+gemc-example --list
+gemc-example basic/b1
+cd b1
+./b1.py
+gemc b1.yaml -n=10
+```
+
+The helper ships with GEMC, uses examples from the same installation, and refuses to overwrite an existing
+destination. It requires Python 3; running the geometry script also requires `pygemc`.
+
 A minimal local workflow that creates a `counter` detector and runs 1000 events throught it:
 
 ```shell

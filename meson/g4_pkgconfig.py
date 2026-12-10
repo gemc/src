@@ -39,12 +39,27 @@ def run_config(command: str, option: str) -> str:
 		raise
 
 
+def filter_flag_groups(flags: str, unwanted) -> str:
+	"""Remove matching flags together with their separate option arguments."""
+	tokens = flags.split()
+	kept = []
+	i = 0
+	while i < len(tokens):
+		end = i + 1
+		if tokens[i] in ("-framework", "-weak_framework", "-I", "-isystem", "-F", "-L"):
+			end = min(i + 2, len(tokens))
+		group = tokens[i:end]
+		if not any(marker in token for token in group for marker in unwanted):
+			kept.extend(group)
+		i = end
+	return " ".join(kept)
+
+
 def filter_unwanted_flags(flags: str) -> str:
 	"""Strip out Qt / CLHEP / XercesC / TreePlayer / -Wshadow flags."""
 	unwanted = {"Qt", "qt", "CLHEP", "clhep",
 				"xercesc", "XercesC", "TreePlayer", "-Wshadow"}
-	return " ".join(f for f in flags.split()
-					if not any(uw in f for uw in unwanted))
+	return filter_flag_groups(flags, unwanted)
 
 
 def supplement_xr_flags(prefix: str, libs: str, cflags: str):
@@ -139,18 +154,7 @@ def filter_graphical_libs(flags: str) -> str:
 		"G4ToolsSG",
 	)
 
-	kept: List[str] = []
-	for tok in flags.split():
-		# Drop anything that obviously references GUI/vis
-		if any(m in tok for m in gui_markers):
-			continue
-
-		# Also drop common linker options that can appear adjacent to GUI/vis libs,
-		# but only when they are standalone tokens; keep everything else.
-		# (We intentionally do NOT remove -Wl,*, --start-group, etc.)
-		kept.append(tok)
-
-	return " ".join(kept)
+	return filter_flag_groups(flags, gui_markers)
 
 
 def generate_pkgconfig(out_dir: Path,

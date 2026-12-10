@@ -10,7 +10,9 @@ int main(int argc, char* argv[]) {
     // Deterministic sparse banks in two worker files: A hit/miss/hit, B late first hit.
     for (int thread = 0; thread < 2; ++thread) {
         auto streamers = gstreamer::gstreamersMapPtr(options, thread);
-        for (auto& [name, streamer] : *streamers) streamer->openConnection();
+        for (auto& [name, streamer] : *streamers) {
+            if (!streamer->openConnection()) return 1;
+        }
         for (int event = 17; event <= 19; ++event) {
             auto data = std::make_shared<GEventDataCollection>(
                 options, std::make_unique<GEventHeader>(options, event, thread));
@@ -26,7 +28,9 @@ int main(int argc, char* argv[]) {
             }
             for (auto& [name, streamer] : *streamers) streamer->publishEventData(data);
         }
-        for (auto& [name, streamer] : *streamers) streamer->closeConnection();
+        for (auto& [name, streamer] : *streamers) {
+            if (!streamer->closeConnection()) return 1;
+        }
     }
     auto streamers = gstreamer::gstreamersMapPtr(options);
     auto run = std::make_shared<GRunDataCollection>(options, std::make_unique<GRunHeader>(options, 4));
@@ -34,8 +38,8 @@ int main(int argc, char* argv[]) {
     digitized->includeVariable("dose", 2.0);
     run->collect_event_data_collections("dose", std::move(digitized));
     for (auto& [name, streamer] : *streamers) {
-        streamer->openConnection();
+        if (!streamer->openConnection()) return 1;
         streamer->publishRunData(run);
-        streamer->closeConnection();
+        if (!streamer->closeConnection()) return 1;
     }
 }

@@ -3,6 +3,9 @@
 
 system_template = find_program('gemc-system-template', dirs: [venv_bin])
 
+test('example_copy', python_exe,
+     args: [files('example_copy.py')], env: test_env, suite: 'examples')
+
 test('geant4_pkgconfig', python_exe,
      args: [files('geant4_pkgconfig.py')], env: project_test_env, suite: 'build')
 
