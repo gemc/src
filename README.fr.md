@@ -92,12 +92,11 @@
 </table>
 
 **GEMC** est une application [Geant4](https://geant4.web.cern.ch) pilotée par des bases de données, destinée aux
-simulations de détecteurs et de transport des rayonnements. Son API Python vous permet de définir des
-configurations de détecteurs complexes sans écrire de code Geant4.
+simulations de détecteurs et de transport des rayonnements. Son API Python permet de définir des configurations
+de détecteurs complexes sans écrire de code Geant4.
 
 Les descriptions de détecteurs restent séparées de l'exécutable : vous les créez en Python, vous les stockez
-dans des bases de données ASCII ou SQLite, et GEMC les charge au moment de l'exécution pour lancer la
-simulation Geant4.
+dans des bases de données ASCII ou SQLite, et GEMC les charge à l'exécution pour lancer la simulation Geant4.
 
 Des plugins C++ prennent en charge la réponse personnalisée des détecteurs, les champs magnétiques, les
 générateurs d'événements et les formats de sortie.
@@ -108,7 +107,7 @@ générateurs d'événements et les formats de sortie.
 
 ## Points forts
 
-- Définition des détecteurs principalement en Python
+- Définition des détecteurs centrée sur Python
 - Aperçu de la géométrie et export VTK avec [`pyvista`](https://pyvista.org)
 - Bases de données ASCII et SQLite
 - Import de géométries depuis des fichiers GDML et CAO
@@ -117,20 +116,34 @@ générateurs d'événements et les formats de sortie.
 - Sortie de simulation en ASCII, CSV, JSON et [ROOT](https://root.cern)
 - Génération d'événements depuis l'interface graphique, la ligne de commande et les fichiers YAML et LUND
 - Prise en charge des champs magnétiques, y compris les champs multipolaires et les cartes de champ ASCII
-- Un module `analyzer` en Python pour lire et représenter graphiquement les sorties de simulation (CSV, ROOT)
+- Un module Python `analyzer` pour lire les sorties de simulation et en tracer les données (CSV, ROOT)
 - Variantes de géométrie et configurations dépendant du numéro de run
-- Compilation C++ avec Meson et images Docker testées en CI pour Linux `amd64` et `arm64`
+- Compilation C++ avec meson et images Docker testées en intégration continue pour Linux `amd64` et `arm64`
 
 
 <br/>
 
 ## Démarrage rapide
 
-Le moyen le plus rapide d'essayer GEMC passe par les exemples :
+Le moyen le plus rapide d'essayer GEMC est de passer par les exemples :
 
 - [Démarrage rapide Jupyter](https://mybinder.org/v2/gh/gemc/binder-tutorials/main?urlpath=lab/tree/notebooks/basic/quickstart.ipynb)
 - [Documentation et exemples](https://gemc.github.io/home/)
 - [Galerie d'exemples](https://gemc.github.io/home/examples/)
+
+**À venir dans la prochaine version :** copiez un exemple installé dans votre répertoire courant avec
+`gemc-example`, sans définir `GEMC_HOME` :
+
+```shell
+gemc-example --list
+gemc-example basic/b1
+cd b1
+./b1.py
+gemc b1.yaml -n=10
+```
+
+L'utilitaire est fourni avec GEMC, utilise les exemples de la même installation et refuse d'écraser une
+destination existante. Il nécessite Python 3 ; l'exécution du script de géométrie nécessite également `pygemc`.
 
 Une procédure locale minimale qui crée un détecteur `counter` et y simule le passage de 1000 événements :
 
@@ -143,7 +156,7 @@ gemc-analyzer counter_t0_digitized.csv totEdep --kind csv --bins 50
 ```
 
 La commande de création à partir d'un modèle crée un système `counter`,
-le script Python construit la géométrie et la stocke dans un fichier SQLite `gemc.db`,
+le script Python construit la géométrie et l'enregistre dans un fichier SQLite `gemc.db`,
 `gemc` lance la simulation, et `gemc-analyzer` trace une variable à partir de la sortie CSV.
 
 <br/>
@@ -152,9 +165,11 @@ le script Python construit la géométrie et la stocke dans un fichier SQLite `g
 
 Pour les instructions d'installation, consultez le [guide d'installation](https://gemc.github.io/home/installation/)
 
-L'environnement Python utilise Python 3.10-3.14 et inclut `pymeshlab`. À venir dans la prochaine version :
+L'environnement Python utilise Python 3.10-3.15. À venir dans la prochaine version :
 le sous-projet pygemc sélectionne une version de Python installée et prise en charge, et gère les deux
-environnements, y compris l'installation des dépendances lors de l'exécution de `meson install`.
+environnements, y compris l'installation des dépendances de base lors de `meson install`. La réparation des
+maillages et les aperçus robustes d'opérations booléennes nécessitent le groupe de dépendances optionnel
+`pygemc[mesh]` dans un environnement pris en charge par `pymeshlab`.
 
 
 <br/>
@@ -162,8 +177,7 @@ environnements, y compris l'installation des dépendances lors de l'exécution d
 ## pygemc
 
 Les systèmes de détecteurs sont construits et enregistrés dans des bases de données avec
-[`pygemc`](https://pypi.org/project/pygemc/).
-Voici un exemple de définition d'un volume sensible en forme de boîte de type flux :
+[`pygemc`](https://pypi.org/project/pygemc/). Voici un exemple de définition d'une boîte sensible de type flux :
 
 ```python
 from pygemc import GVolume, autogeometry
@@ -194,9 +208,9 @@ PyVista ou exporter des fichiers VTK.js :
 
 ### Visualisation PyVista
 
-PyVista fait partie du processus habituel de travail sur la géométrie dans GEMC. Il permet d'inspecter la
+PyVista fait partie du processus habituel de création des géométries dans GEMC. Il permet d'inspecter la
 géométrie des détecteurs avant de lancer Geant4, d'exporter des scènes VTK.js portables pour la documentation
-et de détecter les erreurs de placement ou de rotation lors de la modification des scripts de géométrie Python.
+et de repérer les erreurs de placement ou de rotation lors de la modification des scripts de géométrie Python.
 Quelques exemples :
 <table>
   <tr>
@@ -255,14 +269,14 @@ Quelques exemples :
   </tr>
 </table>
 
-Ouvrez les liens vers les scènes PyVista interactives générées à partir des exemples GEMC.
+Ouvrez les scènes PyVista interactives accessibles par ces liens, générées à partir des exemples GEMC.
 
 
 <br/>
 
-## Exécution des simulations
+## Lancer des simulations
 
-GEMC se configure à l'aide de fichiers YAML et d'options équivalentes en ligne de commande. Un fichier de
+GEMC se configure à l'aide de fichiers YAML et d'options de ligne de commande équivalentes. Un fichier de
 pilotage compact peut définir le numéro de run, le nombre d'événements, le générateur, les systèmes de
 géométrie, les modules de sortie et le volume monde :
 
@@ -289,19 +303,19 @@ gstreamer:
 root: G4Box, 15*cm, 15*cm, 15*cm, G4_AIR
 ```
 
-Lancer en mode batch :
+Lancez en mode batch :
 
 ```shell
 gemc counter.yaml
 ```
 
-Lancer avec l'interface graphique Geant4 :
+Lancez avec l'interface graphique Geant4 :
 
 ```shell
 gemc counter.yaml -gui
 ```
 
-Exécuter un fichier texte contenant une macro Geant4 (à venir dans la prochaine version) :
+Exécutez un fichier texte de macro Geant4 (à venir dans la prochaine version) :
 
 ```shell
 gemc counter.yaml -geant4_macro=run.mac
@@ -310,17 +324,17 @@ gemc counter.yaml -gui -geant4_macro=vis.mac
 
 Le paramètre YAML équivalent est `geant4_macro: run.mac`. GEMC exécute la macro après l'initialisation et la
 configuration de la visualisation, avant d'entrer dans l'interface graphique ou le terminal interactif. Les
-chemins relatifs sont résolus à partir du répertoire de travail ; Geant4 gère les commentaires, les alias et les
-commandes `/control/execute` imbriquées. Les fichiers manquants et les commandes en échec produisent un code de
-sortie non nul.
+chemins relatifs sont résolus à partir du répertoire de travail ; Geant4 gère les commentaires, les alias et
+les commandes `/control/execute` imbriquées. Les fichiers manquants et les commandes en échec produisent un
+code de sortie non nul.
 
-En mode batch, la macro contrôle la génération d'événements avec des commandes telles que `/run/beamOn 100` ;
-GEMC n'exécute pas ensuite automatiquement les événements spécifiés par `-n` ou répartis selon `-run_weights`.
-Les conditions du détecteur sont préparées avec `-run`. Une macro dédiée à la visualisation ne génère aucun
-événement, sauf si elle contient une commande de lancement du faisceau. Sans `geant4_macro`, le traitement
-habituel des événements reste inchangé.
+En mode batch, la macro contrôle la génération d'événements à l'aide de commandes telles que
+`/run/beamOn 100` ; GEMC ne traite ensuite automatiquement ni les événements demandés par `-n` ni ceux répartis
+par `-run_weights`. Les conditions du détecteur sont préparées à l'aide de `-run`. Une macro de visualisation
+seule ne génère aucun événement, sauf si elle contient une commande de lancement du faisceau. Sans
+`geant4_macro`, le traitement habituel des événements reste inchangé.
 
-Générer une image Geant4 hors écran :
+Générez une image Geant4 hors écran :
 
 ```shell
 gemc counter.yaml -n=10 \
@@ -335,39 +349,38 @@ gemc counter.yaml -n=10 \
 
 La couche de sortie repose sur des plugins. Les formats intégrés des modules de sortie incluent :
 
-| Format  | Remarques |
+| Format  | Remarques                                                                                                        |
 |---------|------------------------------------------------------------------------------------------------------------------|
-| `ascii` | Sortie texte lisible par un humain |
-| `csv`   | Tables CSV par thread pour les hits numérisés, les données de vérité, les particules générées et leur suivi |
-| `json`  | Sortie structurée des événements |
-| `root`  | TTrees ROOT, disponibles lorsque GEMC est compilé avec ROOT |
+| `ascii` | Sortie texte lisible par l'humain                                                                                 |
+| `csv`   | Tables CSV par thread pour les hits numérisés, les informations de vérité, les particules générées et les particules générées suivies |
+| `json`  | Sortie d'événements structurée                                                                                    |
+| `root`  | TTrees ROOT, disponibles lorsque GEMC est compilé avec ROOT                                                       |
 
-À venir dans la prochaine version : par défaut, les données des runs d'un même job GEMC sont ajoutées aux mêmes
-fichiers de sortie. Activez `-runs_to_separate_files=true` pour placer chaque run de conditions dans ses propres
-fichiers, par exemple `out_run18305_t0.json` et `out_run18306_t0.json`. Le suffixe `_t0` identifie toujours le
-thread de travail ; la sortie intégrée du run n'a pas de suffixe de thread de travail. Revenir à un run
-antérieur préserve les données existantes de ce run. Les fichiers sont finalisés à la fin du job. Les fichiers
-issus d'exécutions antérieures de GEMC sont remplacés.
+À venir dans la prochaine version, les données des runs d'une même tâche GEMC sont ajoutées par défaut aux
+mêmes fichiers de sortie. Activez `-runs_to_separate_files=true` pour placer chaque run de conditions dans
+ses propres fichiers, par exemple `out_run18305_t0.json` et `out_run18306_t0.json`. Le suffixe `_t0` identifie
+toujours le thread de travail ; la sortie intégrée du run n'a pas de suffixe de thread de travail. Le retour
+à un run antérieur préserve les données existantes de ce run. Les fichiers sont finalisés à la fin de la
+tâche. Les fichiers des exécutions précédentes de GEMC sont remplacés.
 
-Les enregistrements d'événements incluent le run de conditions sous la forme `run` en JSON et CSV, `runNumber`
+Les enregistrements d'événements incluent le run de conditions sous le nom `run` en JSON et CSV, `runNumber`
 dans les en-têtes ROOT et les arbres de détecteurs, et `run` dans les en-têtes ASCII. Utilisez ce champ pour
-sélectionner un run de conditions dans les fichiers combinés. Les numéros d'événements locaux peuvent se répéter
-lorsque le même run est traité à nouveau. L'option s'applique aux sorties ordinaires d'événements et de runs ;
-le nommage SRO relève de sa propre implémentation.
+sélectionner un run de conditions dans les fichiers combinés. Les numéros d'événements locaux peuvent se
+répéter lorsque le même run est traité à nouveau. L'option s'applique aux sorties ordinaires d'événements et
+de runs ; le nommage SRO relève de sa propre implémentation.
 
-À venir dans la prochaine version : la provenance des trajectoires peut être enregistrée dans les sorties
-d'événements :
+À venir dans la prochaine version, la provenance des trajectoires peut être activée pour la sortie d'événements :
 
 ```shell
 gemc counter.yaml -save_original_track
 gemc counter.yaml -save_all_ancestors
 ```
 
-`-save_original_track` renseigne `otid` pour chaque hit contenant des données de vérité. `-save_all_ancestors`
-active également les identifiants de trajectoire d'origine et écrit une banque `ancestors` sans doublons,
-contenant chaque trajectoire produisant des hits ainsi que la chaîne complète de ses trajectoires parentes.
-La sortie CSV utilise un fichier `_ancestors.csv` distinct ; les sorties ASCII, JSON et ROOT incluent cette
-banque dans leurs données d'événements.
+`-save_original_track` renseigne `otid` dans chaque hit contenant les informations de vérité.
+`-save_all_ancestors` active également les identifiants des trajectoires d'origine et écrit une banque
+`ancestors` dédupliquée contenant chaque trajectoire produisant un hit et sa chaîne complète de trajectoires
+parentes. La sortie CSV utilise un fichier `_ancestors.csv` distinct ; les formats ASCII, JSON et ROOT
+incluent la banque dans leur sortie d'événements.
 
 
 `pygemc` fournit quelques utilitaires pour analyser les sorties CSV ou ROOT. Par exemple :
@@ -378,7 +391,7 @@ gemc-analyzer out.root E --kind root --detector flux --save energy.png
 ```
 
 
-Par exemple, après avoir lancé l'[exemple `b2`](https://gemc.github.io/home/examples/basic/b2/) avec
+Par exemple, après avoir exécuté l'[exemple `b2`](https://gemc.github.io/home/examples/basic/b2/) avec
 `gemc b2.yaml -n=1000`, l'analyseur produit :
 
 <table>
@@ -401,22 +414,22 @@ Par exemple, après avoir lancé l'[exemple `b2`](https://gemc.github.io/home/ex
 ## Documentation
 
 - [Page d'accueil de GEMC](https://gemc.github.io/home/)
-- [Journalisation C++](https://gemc.github.io/home/documentation/api/logging/) — modèles de messages à paramètres
-  numérotés, filtrage et gestion des erreurs ; méthodes utilisant ces modèles à venir dans la prochaine version
-- [Passage à l'échelle selon le nombre de threads](https://gemc.github.io/home/documentation/support/thread_scaling) — mesures
-  de performances multithread et tests sur une plage de nombres de threads
+- [Journalisation C++](https://gemc.github.io/home/documentation/api/logging/) — modèles de messages numérotés,
+  filtrage et gestion des erreurs ; les méthodes utilisant des modèles sont à venir dans la prochaine version
+- [Passage à l'échelle des threads](https://gemc.github.io/home/documentation/support/thread_scaling) — tests
+  de performance multithread et mesure du passage à l'échelle en faisant varier le nombre de threads
 - [Profilage](https://gemc.github.io/home/documentation/support/valgrind_profile) — métriques callgrind de
   Valgrind et leur interprétation
 - [Dépôt de l'API Python](https://github.com/gemc/pygemc)
-- [Dépôt des systèmes GEMC CLAS12](https://github.com/gemc/clas12-systems)
+- [Dépôt des systèmes CLAS12 pour GEMC](https://github.com/gemc/clas12-systems)
 
 
 <br/>
 
 ## Contribuer
 
-Les contributions sont les bienvenues sous forme de pull requests classiques. Avant d'ouvrir une pull request,
-lancez les tests Meson pertinents et limitez les modifications au sujet traité. Voir :
+Les contributions sont les bienvenues via les pull requests habituelles. Avant d'ouvrir une pull request,
+exécutez les tests meson pertinents et gardez vos modifications ciblées. Voir :
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
@@ -430,23 +443,23 @@ des paramètres numérotés :
 log->info(0, "Using %1 threads out of %2 available cores.", useThreads, ncores);
 ```
 
-Adaptez les appels utilisant la concaténation dans les plugins externes et recompilez avec les en-têtes de la
-version correspondante de GEMC. Les méthodes transitoires `*Template()` restent des alias de redirection.
-Consultez le [guide de journalisation](https://gemc.github.io/home/documentation/api/logging/) pour les règles
-relatives aux marqueurs de substitution et la gestion du texte de diagnostic dynamique.
+Migrez les appels utilisant la concaténation dans les plugins externes et recompilez avec les en-têtes GEMC
+correspondants. Les méthodes transitoires `*Template()` restent des alias de redirection. Consultez le
+[guide de journalisation](https://gemc.github.io/home/documentation/api/logging/) pour les règles des
+espaces réservés et la gestion du texte de diagnostic dynamique.
 
-Les catalogues de messages de journalisation en anglais sont générés à partir des modèles de messages C++
-dans chaque dépôt qui en est responsable. Consultez les [catalogues de messages](translations/README.md)
-pour les commandes d'extraction, de validation et d'installation. La journalisation détecte automatiquement
-la langue ; `-language=it` sélectionne l'italien et `-language=en` impose l'anglais. En l'absence de traduction,
-l'anglais est utilisé. Le workflow partagé Claude/Codex génère les catalogues dans les langues du projet via
-la même tâche cron exécutée les jours ouvrés pour les traductions du site web et des README.
+Les catalogues de journalisation en anglais sont générés à partir des modèles C++ dans les dépôts qui les
+contiennent. Consultez [les catalogues de messages](translations/README.md) pour les commandes d'extraction,
+de validation et d'installation. La journalisation détecte automatiquement la langue ; `-language=it`
+sélectionne l'italien et `-language=en` force l'anglais. En l'absence de traduction, l'anglais est utilisé.
+Le workflow Claude/Codex partagé génère les catalogues dans les langues du projet via la même tâche cron
+exécutée les jours de semaine pour les traductions du site web et des README.
 
-À venir dans la prochaine version : les commandes de l'interface graphique, les info-bulles, les descriptions
+À venir dans la prochaine version : les commandes de l'interface graphique, les infobulles, les descriptions
 de géométrie, les messages de l'analyseur et les libellés des boutons SVG utilisent la même sélection de
-langue. Consultez les [traductions de l'interface graphique](translations/gui/README.md). Les outils Qt Linguist
-compilent les catalogues de l'interface graphique lors de la compilation ; les traductions des boîtes de
-dialogue standard utilisent les données linguistiques installées de Qt.
+langue. Consultez [les traductions de l'interface graphique](translations/gui/README.md). Les outils
+Qt Linguist compilent les catalogues de l'interface graphique pendant la compilation ; les traductions des
+boîtes de dialogue standard utilisent les données linguistiques installées de Qt.
 
 <br/>
 
@@ -457,14 +470,14 @@ Si vous utilisez GEMC dans un travail scientifique, citez :
 > M. Ungaro and the CLAS Collaboration, "The CLAS12 Geant4 simulation," *Nuclear Instruments and Methods
 > in Physics Research Section A* **959**, 163422 (2020). https://doi.org/10.1016/j.nima.2020.163422
 
-La référence au format BibTeX et dans d'autres formats de citation se trouve dans [`CITATION.md`](CITATION.md).
+Le format BibTeX et d'autres formats de citation sont disponibles dans [`CITATION.md`](CITATION.md).
 
 <br/>
 
 ## Licence
 
-GEMC est distribué sous la [licence Apache, version 2.0](LICENSE) ; voir [`NOTICE`](NOTICE) pour les
-attributions et les remerciements aux tiers. Le logiciel dépend également de composants tiers sous des
+GEMC est distribué sous la [licence Apache, version 2.0](LICENSE) ; consultez [`NOTICE`](NOTICE) pour les
+mentions d'attribution et les remerciements aux tiers. Le logiciel dépend également de composants tiers sous
 licences distinctes, notamment Geant4, CLHEP, Qt, ROOT, SQLite et Assimp.
 
 <br/>
