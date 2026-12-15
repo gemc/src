@@ -49,7 +49,9 @@ Each grid axis is one scalar `coordinate<n>: "name, npoints, min, max"`; `min`/`
 expressions whose unit also sets the unit of the matching coordinate column in the map file. Map rows
 may appear in any order — each row's grid index is computed from its coordinate columns and validated
 against the grid. Field values are read in `field_unit` (default `gauss`) and multiplied by `scale`
-(default `1`). Optional `vx,vy,vz` shift the query point and `rx,ry,rz` rotate the field.
+(default `1`). Optional `vx,vy,vz` set the map origin in lab coordinates. The angles `rx,ry,rz`
+rotate the grid and its field vectors together about that origin. The map-to-lab rotation applies
+the negative of each input angle in X, Y, Z order, so `rz: 90*deg` maps +X to −Y.
 
 Example (the in-tree example under `examples/`):
 

@@ -76,6 +76,11 @@ test('geant4_macro',
      suite: 'macro',
      timeout: 180)
 
+test('ascii_map_rotation', python_exe,
+     args: [files('ascii_map_rotation.py'), gemc, '-plugin_path=' + build_root],
+     depends: plugin_target_maps['gfieldasciimapFactory'],
+     env: project_test_env, suite: 'gfields', timeout: 60)
+
 run_preparation_probe = shared_module('run_preparation_probe',
     'run_preparation_plugin.cc',
     include_directories: gemc_includes,

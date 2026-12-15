@@ -315,8 +315,9 @@ void GField_AsciiMapFactory::GetFieldValue(const double pos[3], G4double* bfield
 		return;
 	}
 
-	// Shift to the map frame.
-	const double x[3] = {pos[0] - mapOrigin[0], pos[1] - mapOrigin[1], pos[2] - mapOrigin[2]};
+	// Transform the lab point into the map frame before checking bounds or interpolating.
+	double x[3] = {pos[0] - mapOrigin[0], pos[1] - mapOrigin[1], pos[2] - mapOrigin[2]};
+	rotate_point_to_map(x);
 
 	switch (symmetry) {
 	case Symmetry::dipole_x:
@@ -549,8 +550,28 @@ void GField_AsciiMapFactory::value_cartesian3d(const double x[3], double* bfield
 }
 
 
+void GField_AsciiMapFactory::rotate_point_to_map(double* point) const {
+	// Invert rotate_field: undo Z, then Y, then X, with the opposite angles.
+	if (mapRotation[2] != 0) {
+		const double x = point[0] * cosGamma - point[1] * sinGamma;
+		const double y = point[0] * sinGamma + point[1] * cosGamma;
+		point[0] = x; point[1] = y;
+	}
+	if (mapRotation[1] != 0) {
+		const double x =  point[0] * cosBeta + point[2] * sinBeta;
+		const double z = -point[0] * sinBeta + point[2] * cosBeta;
+		point[0] = x; point[2] = z;
+	}
+	if (mapRotation[0] != 0) {
+		const double y = point[1] * cosAlpha - point[2] * sinAlpha;
+		const double z = point[1] * sinAlpha + point[2] * cosAlpha;
+		point[1] = y; point[2] = z;
+	}
+}
+
+
 void GField_AsciiMapFactory::rotate_field(double* bfield) const {
-	// Rotate the field axes, not the point: each rotation is the inverse of the point rotation.
+	// Return the sampled field vector in lab axes.
 	if (mapRotation[0] != 0) {
 		const double yPrime =  bfield[1] * cosAlpha + bfield[2] * sinAlpha;
 		const double zPrime = -bfield[1] * sinAlpha + bfield[2] * cosAlpha;
