@@ -131,13 +131,14 @@ private:
 		return (static_cast<std::size_t>(i0) * np[1] + i1) * np[2] + i2;
 	}
 
-	// Per-symmetry field evaluation (point already shifted by mapOrigin).
+	// Per-symmetry field evaluation (point already in map coordinates).
 	void value_dipole(const double x[3], double* bfield) const;
 	void value_cylindrical(const double x[3], double* bfield) const;
 	void value_phi_segmented(const double x[3], double* bfield) const;
 	void value_cartesian3d(const double x[3], double* bfield) const;
 
-	// Rotate the field vector (not the point): each rotation is the inverse of the point rotation.
+	// Inverse rotations between lab and map axes.
+	void rotate_point_to_map(double* point) const;
 	void rotate_field(double* bfield) const;
 
 	// Configuration helpers (the generic node only guarantees name/type).
