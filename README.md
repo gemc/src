@@ -4,131 +4,33 @@
 
 # GEMC
 
-<table>
-  <thead>
-    <tr>
-      <th width="33%">Quality</th>
-      <th width="34%">Deploy</th>
-      <th width="33%">Docs</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top">
-        <a href="https://github.com/gemc/src/actions/workflows/test.yml">
-          <img alt="Test" src="https://github.com/gemc/src/actions/workflows/test.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/sanitize.yml">
-          <img alt="Sanitize" src="https://github.com/gemc/src/actions/workflows/sanitize.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/codeql.yml">
-          <img alt="CodeQL" src="https://github.com/gemc/src/actions/workflows/codeql.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/thread_scaling.yml">
-          <img alt="Thread Scaling"
-               src="https://github.com/gemc/src/actions/workflows/thread_scaling.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/valgrind_profile.yml">
-          <img alt="Valgrind Profile"
-               src="https://github.com/gemc/src/actions/workflows/valgrind_profile.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/pygemc/actions/workflows/pygemc_tests.yml">
-          <img alt="pygemc tests"
-               src="https://github.com/gemc/pygemc/actions/workflows/pygemc_tests.yml/badge.svg">
-        </a><br/>
-        <a href="https://hub.docker.com/r/gemc/gemc">
-          <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/gemc/gemc.svg">
-        </a>
-      </td>
-      <td align="center" valign="top">
-        <a href="https://github.com/gemc/src/actions/workflows/deploy.yml">
-          <img alt="Deploy" src="https://github.com/gemc/src/actions/workflows/deploy.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/binary_tarballs.yml">
-          <img alt="Binary Tarballs"
-               src="https://github.com/gemc/src/actions/workflows/binary_tarballs.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/release_tarballs.yml">
-          <img alt="Release Tarballs"
-               src="https://github.com/gemc/src/actions/workflows/release_tarballs.yml/badge.svg?event=release">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/macos_tarball.yml">
-          <img alt="macOS Tarball"
-               src="https://github.com/gemc/src/actions/workflows/macos_tarball.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/dev_release.yml">
-          <img alt="Nightly gemc Release"
-               src="https://github.com/gemc/src/actions/workflows/dev_release.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/pygemc/actions/workflows/publish_pypi.yml">
-          <img alt="Publish PyPI"
-               src="https://github.com/gemc/pygemc/actions/workflows/publish_pypi.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/pygemc/actions/workflows/dev_release.yml">
-          <img alt="Nightly pygemc Release"
-               src="https://github.com/gemc/pygemc/actions/workflows/dev_release.yml/badge.svg">
-        </a><br/>
-        <a href="https://pypi.org/project/pygemc/">
-          <img alt="pygemc PyPI" src="https://img.shields.io/pypi/v/pygemc.svg?cacheSeconds=300">
-        </a>
-      </td>
-      <td align="center" valign="top">
-        <a href="https://gemc.github.io/home/">
-          <img alt="GEMC documentation" src="https://img.shields.io/badge/docs-gemc.github.io-blue.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/src/actions/workflows/doxygen.yml">
-          <img alt="Doxygen" src="https://github.com/gemc/src/actions/workflows/doxygen.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/home/actions/workflows/jekyll.yml">
-          <img alt="Homepage" src="https://github.com/gemc/home/actions/workflows/jekyll.yml/badge.svg">
-        </a><br/>
-        <a href="https://github.com/gemc/binder-tutorials/actions/workflows/publish-image.yml">
-          <img alt="Publish Jupyter Image"
-               src="https://github.com/gemc/binder-tutorials/actions/workflows/publish-image.yml/badge.svg">
-        </a>
-      </td>
-    </tr>
-  </tbody>
-</table>
+**GEMC** helps you use [Geant4](https://geant4.web.cern.ch) to study how particles interact with matter.
+You can start with a question such as how much energy a particle deposits in a detector or how many
+particles reach a sensor behind a target. You need no prior experience with Geant4 or C++ to get started.
 
-**GEMC** is a database-driven [Geant4](https://geant4.web.cern.ch) application for detector and
-radiation-transport simulations. Its Python API lets you define complex detector setups without writing Geant4
-code.
-
-Detector descriptions stay separate from the executable: you create them in Python, store them in
-ASCII or SQLite databases, and GEMC loads them at run time to execute the Geant4 simulation.
-
-C++ plugins support custom detector response, magnetic fields, event generators, and output formats.
-
-![GEMC architecture](https://gemc.github.io/home/assets/images/gemcArchitecture.svg)
-
-<br/>
-
-## Highlights
-
-- Python-first detector definitions
-- Geometry preview and VTK export with [`pyvista`](https://pyvista.org)
-- ASCII, SQLite databases
-- Geometry imports from GDML and CAD files
-- Interactive Geant4/Qt visualization and off-screen image generation
-- Built-in sensitive  types: `flux`, `gPhotonDetector`, `dosimeter`, `particle_counter`
-- Simulation output in ASCII, CSV, JSON, and [ROOT](https://root.cern)
-- Event generation from the GUI, command-line, YAML and LUND files
-- Magnetic-field support, including multipoles field and ascii maps
-- A Python `analyzer` module for reading and plotting simulation output (CSV, ROOT)
-- Geometry variations and run-number-dependent configurations
-- Meson-based C++ build with CI-tested Docker images for Linux `amd64` and `arm64`
-
-
-<br/>
+Describe your setup in Python or import CAD meshes, choose a particle source, and specify what to record.
+GEMC runs the simulation. You can then change a material or move the detector and compare the results.
 
 ## Quickstart
 
-The fastest way to try GEMC is through the examples:
+Try the [interactive notebooks](https://gemc.github.io/home/#try-gemc-in-your-browser) without installing
+anything, or follow the [first simulation](https://gemc.github.io/home/documentation/quickstart/) on your
+computer. The [examples gallery](https://gemc.github.io/home/examples/) includes detector models,
+radiation dose calculations and optical studies.
 
-- [Jupyter Quickstart](https://mybinder.org/v2/gh/gemc/binder-tutorials/main?urlpath=lab/tree/notebooks/basic/quickstart.ipynb)
-- [Documentation and examples](https://gemc.github.io/home/)
-- [Examples gallery](https://gemc.github.io/home/examples/)
+With GEMC and its Python tools installed, send 1,000 protons toward a target and plot the energy
+deposited in the detector behind it.
+
+```shell
+gemc-system-template -s counter
+cd counter
+./counter.py
+gemc counter.yaml -n=1000
+gemc-analyzer counter_t0_digitized.csv totEdep --kind csv --bins 50
+```
+
+The template creates a working detector and beam configuration. The Python script saves the geometry
+in `gemc.db`. After the run, `gemc-analyzer` plots the energy deposited in each hit.
 
 **Upcoming with the next release:** copy an installed example into your current directory with
 `gemc-example`, without setting `GEMC_HOME`:
@@ -143,20 +45,6 @@ gemc b1.yaml -n=10
 
 The helper ships with GEMC, uses examples from the same installation, and refuses to overwrite an existing
 destination. It requires Python 3; running the geometry script also requires `pygemc`.
-
-A minimal local workflow that creates a `counter` detector and runs 1000 events throught it:
-
-```shell
-gemc-system-template -s counter
-cd counter
-./counter.py
-gemc counter.yaml -n=1000
-gemc-analyzer counter_t0_digitized.csv totEdep --kind csv --bins 50
-```
-
-The template command creates a `counter` system,
-the Python script builds the geometry and stores it in a SQLite file `gemc.db`,
-`gemc` runs the simulation, and `gemc-analyzer` plots a variable from the CSV output.
 
 <br/>
 
@@ -174,8 +62,8 @@ the optional `pygemc[mesh]` extra in an environment supported by `pymeshlab`.
 
 ## pygemc
 
-Detector systems are build and written to databases using [`pygemc`](https://pypi.org/project/pygemc/).
-An example of definiting a sensitive flux box:
+Use [`pygemc`](https://pypi.org/project/pygemc/) to describe a detector and choose what to record.
+Here is how to add an air volume that records particle crossings.
 
 ```python
 from pygemc import GVolume, autogeometry
@@ -373,7 +261,7 @@ complete parent chain. CSV output uses a separate `_ancestors.csv` file; ASCII, 
 in their event output.
 
 
-`pygemc` provides some utitlities to analyze CSV or ROOT output. For example:
+Use `gemc-analyzer` to plot a quantity from a CSV or ROOT file.
 
 ```shell
 gemc-analyzer counter_t0_digitized.csv totEdep --kind csv --bins 50
@@ -381,7 +269,7 @@ gemc-analyzer out.root E --kind root --detector flux --save energy.png
 ```
 
 
-For example, after running the [`b2` example](https://gemc.github.io/home/examples/basic/b2/) with
+For example, after running the [`b2` example](https://gemc.github.io/home/examples/basic/b2) with
 `gemc b2.yaml -n=1000`, the analyzer produces:
 
 <table>
@@ -415,6 +303,24 @@ For example, after running the [`b2` example](https://gemc.github.io/home/exampl
 
 
 <br/>
+
+<a id="highlights"></a>
+
+## How GEMC works
+
+Your geometry and materials are stored in ASCII or SQLite databases. GEMC reads them at run time,
+so you can revise a design without recompiling. You can also import GDML geometry, preview a model
+with PyVista, and select a different geometry for each run.
+
+Choose a built-in detector to record tracks, count particles, collect optical photons or calculate dose.
+For a custom detector response, magnetic field, event generator or output format, you can add a C++ plugin.
+
+You can configure a beam in the GUI, on the command line or with YAML, or read events from a LUND file.
+For magnetic fields, choose a multipole or load an ASCII map. Use the interactive Qt viewer to follow
+tracks or save images off screen. The project uses Meson and tests Docker images for Linux on both
+AMD64 and ARM64.
+
+![GEMC architecture](https://gemc.github.io/home/assets/images/gemcArchitecture.svg)
 
 ## Contributing
 
@@ -471,3 +377,95 @@ Geant4, CLHEP, Qt, ROOT, SQLite, and Assimp.
 ## Roadmap
 
 See the [project roadmap](https://github.com/orgs/gemc/projects/1/views/4) for the current development plans.
+
+<details>
+<summary>Builds, tests and package status</summary>
+
+<table>
+  <thead>
+    <tr>
+      <th width="33%">Quality</th>
+      <th width="34%">Deploy</th>
+      <th width="33%">Docs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top">
+        <a href="https://github.com/gemc/src/actions/workflows/test.yml">
+          <img alt="Test" src="https://github.com/gemc/src/actions/workflows/test.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/sanitize.yml">
+          <img alt="Sanitize" src="https://github.com/gemc/src/actions/workflows/sanitize.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/codeql.yml">
+          <img alt="CodeQL" src="https://github.com/gemc/src/actions/workflows/codeql.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/thread_scaling.yml">
+          <img alt="Thread Scaling"
+               src="https://github.com/gemc/src/actions/workflows/thread_scaling.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/valgrind_profile.yml">
+          <img alt="Valgrind Profile"
+               src="https://github.com/gemc/src/actions/workflows/valgrind_profile.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/pygemc/actions/workflows/pygemc_tests.yml">
+          <img alt="pygemc tests"
+               src="https://github.com/gemc/pygemc/actions/workflows/pygemc_tests.yml/badge.svg">
+        </a><br/>
+        <a href="https://hub.docker.com/r/gemc/gemc">
+          <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/gemc/gemc.svg">
+        </a>
+      </td>
+      <td align="center" valign="top">
+        <a href="https://github.com/gemc/src/actions/workflows/deploy.yml">
+          <img alt="Deploy" src="https://github.com/gemc/src/actions/workflows/deploy.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/binary_tarballs.yml">
+          <img alt="Binary Tarballs"
+               src="https://github.com/gemc/src/actions/workflows/binary_tarballs.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/release_tarballs.yml">
+          <img alt="Release Tarballs"
+               src="https://github.com/gemc/src/actions/workflows/release_tarballs.yml/badge.svg?event=release">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/macos_tarball.yml">
+          <img alt="macOS Tarball"
+               src="https://github.com/gemc/src/actions/workflows/macos_tarball.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/dev_release.yml">
+          <img alt="Nightly gemc Release"
+               src="https://github.com/gemc/src/actions/workflows/dev_release.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/pygemc/actions/workflows/publish_pypi.yml">
+          <img alt="Publish PyPI"
+               src="https://github.com/gemc/pygemc/actions/workflows/publish_pypi.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/pygemc/actions/workflows/dev_release.yml">
+          <img alt="Nightly pygemc Release"
+               src="https://github.com/gemc/pygemc/actions/workflows/dev_release.yml/badge.svg">
+        </a><br/>
+        <a href="https://pypi.org/project/pygemc/">
+          <img alt="pygemc PyPI" src="https://img.shields.io/pypi/v/pygemc.svg?cacheSeconds=300">
+        </a>
+      </td>
+      <td align="center" valign="top">
+        <a href="https://gemc.github.io/home/">
+          <img alt="GEMC documentation" src="https://img.shields.io/badge/docs-gemc.github.io-blue.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/src/actions/workflows/doxygen.yml">
+          <img alt="Doxygen" src="https://github.com/gemc/src/actions/workflows/doxygen.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/home/actions/workflows/jekyll.yml">
+          <img alt="Homepage" src="https://github.com/gemc/home/actions/workflows/jekyll.yml/badge.svg">
+        </a><br/>
+        <a href="https://github.com/gemc/binder-tutorials/actions/workflows/publish-image.yml">
+          <img alt="Publish Jupyter Image"
+               src="https://github.com/gemc/binder-tutorials/actions/workflows/publish-image.yml/badge.svg">
+        </a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+</details>

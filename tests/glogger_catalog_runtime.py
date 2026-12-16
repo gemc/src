@@ -36,16 +36,18 @@ def main():
             check_banner(re.sub(r"\x1b\[[0-9;]*m", "", result.stdout), selected, include_plugin=False)
             return result.stderr
 
-        def version(language, *options):
+        def version(language, *options, raw=False):
             env = dict(os.environ)
             env.update({"GEMC_LANGUAGE": "auto", "LC_ALL": language.replace("-", "_") + ".UTF-8",
                         "GEMC_TRANSLATION_PATH": str(directory), "GEMC_PLUGIN_PATH": "plugins%2"})
             result = subprocess.run([executable, *options], cwd=temporary, env=env,
                                     text=True, capture_output=True, timeout=30)
             assert result.returncode == 0, result.stderr
+            if raw:
+                return result.stdout
             return re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
 
-        baseline = version("en", "-v")
+        baseline = version("en", "-vi")
         # Values are taken from the English banner; colors and labels may change, payloads must not.
         pairs = {}
         for label in ("Called from", "Install", "Released on", "Plugin path", "GEMC Reference",
@@ -54,6 +56,10 @@ def main():
             pairs[" " + label + ": %1"] = (line.split(": ", 1)[1],)
         line = next(line for line in baseline.splitlines() if "  version: " in line)
         name, release = line.strip().split("  version: ", 1)
+        for flag in ("-v", "--v", "-version", "--version"):
+            assert version("it", flag, raw=True) == release + "\n", flag
+        for flag in ("--vi", "-version-info", "--version-info"):
+            assert version("en", flag) == baseline, flag
         pairs[" %1  version: %2"] = (name, release)
 
         def check_banner(output, language, include_plugin=True):
@@ -67,12 +73,12 @@ def main():
                 assert expected in output.splitlines(), (language, template, output)
 
         for language in manifest["languages"]:
-            check_banner(version(language, "-v"), language)
-            check_banner(version("en", "-v", "-language=" + language), language)
-            check_banner(version("en", "-language=" + language, "--version"), language)
-        check_banner(version("en", "-v", "-language=it_IT.UTF-8"), "it")
-        assert version("it", "-v", "-language=en") == baseline
-        assert version("it", "-v", "-language=zz") == baseline
+            check_banner(version(language, "-vi"), language)
+            check_banner(version("en", "-vi", "-language=" + language), language)
+            check_banner(version("en", "-language=" + language, "--version-info"), language)
+        check_banner(version("en", "-vi", "-language=it_IT.UTF-8"), "it")
+        assert version("it", "-vi", "-language=en") == baseline
+        assert version("it", "-vi", "-language=zz") == baseline
 
         for language in manifest["languages"]:
             path = directory / (language + ".yaml")

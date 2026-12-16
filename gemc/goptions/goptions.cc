@@ -58,7 +58,6 @@ GOptions::GOptions(int argc, char* argv[], const GOptions& user_defined_options)
 	executableName       = gutilities::getFileFromPath(argv[0]);
 	executableCallingDir = gutilities::getDirFromPath(argv[0]);
 	installDir           = gutilities::executable_path().parent_path().string();
-	cout << endl;
 
 	// Add user-defined options.
 	addGOptions(user_defined_options);
@@ -151,7 +150,12 @@ GOptions::GOptions(int argc, char* argv[], const GOptions& user_defined_options)
 		}
 		else if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--v") == 0 ||
 			strcmp(argv[i], "-version") == 0 || strcmp(argv[i], "--version") == 0) {
-			// Version remains an early action, but its language override may appear anywhere in argv.
+			cout << gversion << endl;
+			exit(EXIT_SUCCESS);
+		}
+		else if (strcmp(argv[i], "-vi") == 0 || strcmp(argv[i], "--vi") == 0 ||
+			strcmp(argv[i], "-version-info") == 0 || strcmp(argv[i], "--version-info") == 0) {
+			// The banner language override may appear anywhere in argv.
 			for (int argument = 1; argument < argc; ++argument) {
 				string candidate = argv[argument];
 				if (candidate.starts_with("--language=")) candidate.erase(0, 1); // --language= -> -language=
@@ -163,6 +167,7 @@ GOptions::GOptions(int argc, char* argv[], const GOptions& user_defined_options)
 					setOptionValuesFromCommandLineArgument("language", value);
 				}
 			}
+			cout << endl;
 			print_version();
 			exit(EXIT_SUCCESS);
 		}
@@ -179,6 +184,8 @@ GOptions::GOptions(int argc, char* argv[], const GOptions& user_defined_options)
 			exit(EXIT_SUCCESS);
 		}
 	}
+
+	cout << endl;
 
 	// Parse the yaml files located above.
 	// YAML file tokens are treated as inputs, not as "invalid command-line arguments".
@@ -420,7 +427,8 @@ void GOptions::reportUnknownNameAndExit(const std::string& kind, const std::stri
 void GOptions::validateCommandLineArguments(int argc, char* argv[], const vector<string>& yamls) const {
 	// Tokens handled by the early help/version loop; they are legal on their own.
 	static const vector<string> meta = {
-		"-h", "--h", "-help", "--help", "-hweb", "-v", "--v", "-version", "--version"
+		"-h", "--h", "-help", "--help", "-hweb", "-v", "--v", "-version", "--version",
+		"-vi", "--vi", "-version-info", "--version-info"
 	};
 
 	for (int i = 1; i < argc; i++) {
@@ -779,7 +787,9 @@ void GOptions::printHelp() const {
 		string("-hweb") + guts::RST,
 		string("print this help in web format and exit"),
 		string("-v, --v, -version, --version") + guts::RST,
-		string("print the version and exit\n"),
+		string("print only the version tag and exit"),
+		string("-vi, --vi, -version-info, --version-info") + guts::RST,
+		string("print the full version banner and exit\n"),
 		string("help <value>") + guts::RST,
 		string("print detailed help for option <value> and exit"),
 		string("search <value>") + guts::RST,

@@ -13,11 +13,13 @@ def main():
     gemc = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory(prefix="gemc-ascii-map-") as temporary:
         workdir = Path(temporary)
+        # Bx in tesla equals local z in cm. The original three probes sample z = 1 cm when inside.
         (workdir / "map.txt").write_text("".join(
-            f"{x} {y} {z} 1 0 0\n" for x, y, z in product((0, 4), (0, 1), (0, 2))
+            f"{x} {y} {z} {z} 0 0\n" for x, y, z in product((0, 4), (0, 1), (0, 2))
         ))
         (workdir / "points.txt").write_text(
             "12*cm 20.5*cm 1*cm\n10.5*cm 18*cm 1*cm\n11*cm 18*cm -0.5*cm\n"
+            "10.5*cm 20.5*cm 1.5*cm\n"
         )
         (workdir / "probe.yaml").write_text("gfields:\n" + "".join(
             f"""  - name: {name}
@@ -31,9 +33,15 @@ def main():
     vx: 10*cm
     vy: 20*cm
     rx: {rx}*deg
+    ry: {ry}*deg
     rz: {rz}*deg
 """
-            for name, rx, rz in (("control", 0, 0), ("single", 0, 90), ("compound", 90, 90))
+            for name, rx, ry, rz in (
+                ("control", 0, 0, 0),
+                ("single", 0, 0, 90),
+                ("compound", 90, 0, 90),
+                ("tilted", 0, 45, 0),
+            )
         ))
         result = subprocess.run(
             [str(gemc), "probe.yaml", "-fieldMapPoints=points.txt", *sys.argv[2:]],
@@ -49,13 +57,16 @@ def main():
         if match:
             components = re.findall(r"B[xyz]=([-+\d.eE]+) (\w+)", line)
             observed[match[1], int(match[2])] = tuple(
-                float(value) * {"T": 1.0, "G": 1e-4}[unit] for value, unit in components
+                float(value) * {"T": 1.0, "kG": 0.1, "G": 1e-4}[unit] for value, unit in components
             )
     zero = (0, 0, 0)
+    # Point 4 lies in both grids. With ry = 45 degrees its local z is (1.5 - 0.5) / sqrt(2) cm.
+    # Rotating that local Bx back to the lab gives equal X and Z components of 0.5 T.
     expected = {
-        "control": ((1, 0, 0), zero, zero),
-        "single": (zero, (0, -1, 0), zero),
-        "compound": (zero, zero, (0, -1, 0)),
+        "control": ((1, 0, 0), zero, zero, (1.5, 0, 0)),
+        "single": (zero, (0, -1, 0), zero, zero),
+        "compound": (zero, zero, (0, -1, 0), zero),
+        "tilted": (zero, zero, zero, (0.5, 0, 0.5)),
     }
     for field, vectors in expected.items():
         for point, want in enumerate(vectors, 1):
