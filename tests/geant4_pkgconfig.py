@@ -1,4 +1,4 @@
-"""Check Geant4 dependency generation for optional XR drivers and macOS frameworks."""
+"""Check Geant4 dependency generation for CLHEP, GDML, optional XR drivers and macOS frameworks."""
 
 from pathlib import Path
 import subprocess
@@ -33,6 +33,18 @@ def main():
 
         full = generate()
         assert "G4VIS_USE_XR" not in full and "G4visXr" not in full, full
+
+        full = generate(extra_libs=" -lG4clhep")
+        for pc in (full, (output_dir / "geant4_core.pc").read_text()):
+            assert pc.split().count("-lG4clhep") == 1, pc
+            assert "xerces" not in pc and "G4gdml" not in pc, pc
+
+        xerces = "/opt/xercesc/lib/libxerces-c.dylib"
+        full = generate(extra_libs=f" -lG4gdml -lCLHEP {xerces}", extra_cflags=" -I/opt/xercesc/include")
+        for pc in (full, (output_dir / "geant4_core.pc").read_text()):
+            assert "CLHEP" not in pc and "-lG4gdml" in pc, pc
+            assert xerces in pc and "-I/opt/xercesc/include" in pc, pc
+            assert "-Wl,-rpath,/opt/xercesc/lib" in pc, pc
 
         full = generate(
             extra_libs=" -F/opt/homebrew/lib -framework QtCore -framework QtOpenGL"

@@ -18,6 +18,8 @@ gemc = executable(
     gemc_sources + qrc_gemc_sources,
     install : true,
     install_dir : get_option('bindir'),
+    # Preserve the search path for shared Geant4 installations after Meson strips build rpaths.
+    install_rpath : bundled_clhep ? ':'.join(g4_lib_dirs) : '',
     dependencies : [yaml_cpp_dep, qt6_deps, clhep_deps, geant4_deps, ogl_deps, assimp_dep, expat_dep, zlib_dep],
     include_directories : gemc_includes,
     link_with : all_libs,

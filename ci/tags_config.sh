@@ -4,7 +4,7 @@
 # so deploy/test and sanitizer workflows exercise the same base images.
 
 get_geant4_tags() { echo "11.4.3"; } # space separated list.
-get_gemc_tags() { echo "dev"; }
+get_gemc_tags() { echo "${GEMC_IMAGE_TAG:-dev}"; }
 get_cpu_architectures() { echo "arm64 amd64"; } # space separated list.
 
 get_runner() {

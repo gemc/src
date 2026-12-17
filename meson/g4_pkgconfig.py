@@ -55,10 +55,12 @@ def filter_flag_groups(flags: str, unwanted) -> str:
 	return " ".join(kept)
 
 
-def filter_unwanted_flags(flags: str) -> str:
-	"""Strip out Qt / CLHEP / XercesC / TreePlayer / -Wshadow flags."""
-	unwanted = {"Qt", "qt", "CLHEP", "clhep",
-				"xercesc", "XercesC", "TreePlayer", "-Wshadow"}
+def filter_unwanted_flags(flags: str, bundled_clhep: bool) -> str:
+	"""Keep Geant4's bundled CLHEP and any Xerces-C flags required by GDML."""
+	unwanted = {"Qt", "qt", "TreePlayer", "-Wshadow"}
+	if not bundled_clhep:
+		# Meson resolves the external CLHEP package separately.
+		unwanted.update(("CLHEP", "clhep"))
 	return filter_flag_groups(flags, unwanted)
 
 
@@ -168,8 +170,14 @@ def generate_pkgconfig(out_dir: Path,
 	"""Create <out_dir>/<output_filename>."""
 	prefix = run_config(config_cmd, "--prefix")
 
-	libs = filter_unwanted_flags(run_config(config_cmd, "--libs"))
-	cflags = filter_unwanted_flags(run_config(config_cmd, "--cflags"))
+	libs = run_config(config_cmd, "--libs")
+	bundled_clhep = "-lG4clhep" in libs.split()
+	libs = filter_unwanted_flags(libs, bundled_clhep)
+	# Absolute Xerces-C paths bypass Meson's library lookup. Its macOS install name uses @rpath.
+	for token in libs.split():
+		if token.startswith("/") and Path(token).match("libxerces-c*.dylib"):
+			libs += f" -Wl,-rpath,{Path(token).parent}"
+	cflags = filter_unwanted_flags(run_config(config_cmd, "--cflags"), bundled_clhep)
 	version = run_config(config_cmd, "--version")
 	libs, cflags = supplement_xr_flags(prefix, libs, cflags)
 

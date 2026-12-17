@@ -86,13 +86,6 @@ if not geant4_config.found()
     error('geant4-config was not found. Make sure Geant4 is installed.')
 endif
 
-# pkg-config --cflags --libs clhep
-clhep_deps = dependency(
-    'clhep',
-    version      : '>=2.4.7.1',
-    include_type : 'system',
-)
-
 # feature: feature toggle (uncomment options() above)
 root_opt = get_option('root')
 root_dep = disabler() # Always define root_dep so it exists even if not found
@@ -168,13 +161,13 @@ run_command(g4_pkgconfig_script, geant4_pc_path, geant4_config.full_path(), chec
 # caller to export PKG_CONFIG_PATH / pass -Dpkg_config_path, we resolve geant4 by running pkg-config
 # ourselves with an augmented PKG_CONFIG_PATH and wrap the result in declare_dependency: meson.build
 # cannot mutate the pkg_config_path option or dependency()'s environment, so this is the faithful
-# equivalent of a plain pkg-config lookup. env.append() adds to (does not replace) the inherited
+# equivalent of a plain pkg-config lookup. env.prepend() gives our files priority in the inherited
 # PKG_CONFIG_PATH, so module-provided paths still resolve. The generated .pc files carry flat
 # Cflags/Libs with no Requires, so nothing else needs to be found.
 g4_min_version = '>=11.3.2'
 pkgconf = find_program('pkg-config', 'pkgconf', required : true)
 g4_pc_env = environment()
-g4_pc_env.append('PKG_CONFIG_PATH', geant4_pc_path, separator : ':')
+g4_pc_env.prepend('PKG_CONFIG_PATH', geant4_pc_path, separator : ':')
 
 # Resolve the .pc contents. Each Geant4 library (-lG4*) is turned into a real library object through
 # cpp.find_library instead of a raw -l string, and a shared cache makes the full and core sets point at
@@ -205,6 +198,14 @@ foreach pcname : ['geant4', 'geant4_core']
         endif
     endforeach
 endforeach
+
+# Both Geant4 dependency sets already include the bundled library and its headers when present.
+bundled_clhep = '-lG4clhep' in g4_pc_libs['geant4_core']
+if bundled_clhep
+    clhep_deps = declare_dependency(compile_args : ['-DGEMC_BUNDLED_CLHEP'])
+else
+    clhep_deps = dependency('clhep', version : '>=2.4.7.1', include_type : 'system')
+endif
 
 # Turn each set's -lG4* into find_library objects (cached so the same archive is one shared object),
 # keeping any non -l/-L tokens as plain link_args. -L dirs feed find_library's search path.

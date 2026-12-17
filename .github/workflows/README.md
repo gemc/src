@@ -41,8 +41,10 @@ standalone pygemc test matrix.
 
 ## Deployment authorization
 
-`Deploy` accepts only a successful, same-repository `Test` run triggered by a `push` to `main`. A `Test after
-pygemc` run validates pygemc compatibility only and does not deploy.
+`Deploy` publishes development images after a successful same-repository `Test` run for a push to `main`.
+Publishing a GitHub release other than `dev` builds images from the release commit and prefixes the image
+tags with the release version, such as `0.6-ubuntu-24.04` (upcoming in the next release).
+`Test after pygemc` only validates compatibility.
 
 ## Build, test, and deployment workflows
 
@@ -81,17 +83,17 @@ pygemc` run validates pygemc compatibility only and does not deploy.
   - Effect: calls the reusable jobs in `test.yml` against the current pygemc source consumed by GEMC.
   - Downstream: none; this workflow validates pygemc compatibility only and does not deploy.
 - [`deploy.yml`](deploy.yml) — **Deploy**
-  - Trigger: completion of the `Test` workflow for a push to `main`.
-  - Effect: builds per-architecture images, publishes GHCR manifests and Docker Hub mirrors, and exports logs
-    and GEMC binary tarball artifacts.
+  - Runs after `Test` on `main` and on publication of a non-`dev` release.
+  - Publishes per-architecture images and manifests to GHCR, mirrors manifests to Docker Hub and exports logs.
+    Development runs also export Linux tarballs. `Release Tarballs` builds the versioned archives.
   - Debug image: also publishes an amd64 `ghcr.io/gemc/src:<gemc>-ubuntu-26.04-debug` built with debug symbols
     (`build.sh profile`) on the g4install debug base, so gemc, Geant4, and CLHEP all carry symbols. It is a
     profiling image (used by the Valgrind Profile workflows here and in clas12-systems), published alongside
     the release image, not a replacement, and it has no binary tarball.
-  - Downstream: `Binary Tarballs` and the CLAS12 compatibility-test dispatcher after completion.
+  - Only development deployments feed `Binary Tarballs` and the CLAS12 compatibility-test dispatcher.
 - [`binary_tarballs.yml`](binary_tarballs.yml) — **Binary Tarballs**
   - Trigger: completion of `Deploy`.
-  - Effect: after a successful same-repository deployment, attaches its Linux tarballs to the `dev` release
+  - Attaches Linux tarballs to the `dev` release after a successful development deployment in this repository
     and tests the published archives.
 - [`sanitize.yml`](sanitize.yml) — **Sanitize**
   - Trigger: pull requests, merge queue runs, pushes to `main`, or manual dispatch.
@@ -145,8 +147,8 @@ pygemc` run validates pygemc compatibility only and does not deploy.
     counted matrix jobs succeeded.
 - [`trigger_c12s_tests.yml`](trigger_c12s_tests.yml) — **Triggers clas12-systems test**
   - Trigger: completion of `Deploy`.
-  - Effect: after a successful same-repository deployment, dispatches the dedicated CLAS12 compatibility
-    workflow using `CLAS12_SYSTEMS_PAT`.
+  - Dispatches the CLAS12 compatibility workflow using `CLAS12_SYSTEMS_PAT` after a successful development
+    deployment in this repository.
 
 ## Cross-repository contracts
 

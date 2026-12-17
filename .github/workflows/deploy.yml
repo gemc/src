@@ -1,13 +1,14 @@
 # Build and publish GitHub Container Registry (GHCR) images after tests pass.
 name: Deploy
 
-run-name: Triggered by completed test workflow
+run-name: Deploy images for ${{ github.event.release.tag_name || 'dev' }}
 permissions:
   contents: write
   packages: write
 
-# default versions. This is overwritten by distros_tags.sh
 env:
+  GEMC_IMAGE_TAG: ${{ github.event.release.tag_name || 'dev' }}
+  SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 # Serialize deploys: a shared group so concurrent deploys queue instead of
@@ -18,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  release:
+    types: [ published ]
   workflow_run:
     workflows: [ "Test" ]
     types: [ completed ]
@@ -27,8 +30,10 @@ jobs:
   overview:
     if: >-
       ${{
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'
+        (github.event_name == 'release' && github.event.release.tag_name != 'dev') ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
       }}
     name: Workflow Overview
     runs-on: ubuntu-latest
@@ -36,7 +41,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
 
       - name: Write overview
         shell: bash
@@ -45,11 +50,7 @@ jobs:
           bash ci/summary.sh "$GITHUB_STEP_SUMMARY"
 
   discover:
-    if: >-
-      ${{
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'
-      }}
+    needs: overview
     name: Create Job Matrices
     runs-on: ubuntu-latest
     outputs:
@@ -60,10 +61,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
       - id: scan
         name: Build matrix
-        run: ci/distros_tags.sh
+        run: |
+          # Validate before embedding the version in matrix JSON and Docker tags.
+          if [[ ! "$GEMC_IMAGE_TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$ ]]; then
+            echo "::error::Invalid image version for a Docker tag"
+            exit 1
+          fi
+          # Older releases may have a matrix that only supports dev.
+          source ci/tags_config.sh
+          if [[ "$(get_gemc_tags)" != "$GEMC_IMAGE_TAG" ]]; then
+            echo "::error::This revision does not support versioned images"
+            exit 1
+          fi
+          ci/distros_tags.sh
 
   # arch build jobs
   # uses matrix_build
@@ -86,7 +99,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
           fetch-depth: 0
 
       - name: Free up disk space
@@ -123,7 +136,7 @@ jobs:
           extra_args=(--source context)
           if [[ "${{ matrix.debug }}" == "true" ]]; then
             extra_args+=(--debug-symbols)
-          else
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
             extra_args+=(--with-package --package-arch "${{ matrix.arch }}")
           fi
           python3 ci/dockerfile_creator.py \
@@ -167,9 +180,9 @@ jobs:
           cache-from: ${{ env.CACHE_REF }}
           outputs: type=local,dest=${{ runner.temp }}/artifacts/${{ matrix.logs_dir }}
 
-      # The debug image has no release tarball stage, so skip its export/upload.
+      # Release Tarballs handles published versions separately.
       - name: Export GEMC tarball (runner artifact)
-        if: ${{ matrix.debug != 'true' }}
+        if: ${{ github.event_name == 'workflow_run' && matrix.debug != 'true' }}
         uses: docker/build-push-action@v7
         with:
           pull: true
@@ -184,7 +197,7 @@ jobs:
         shell: bash
         run: |
           LOGROOT="${{ runner.temp }}/artifacts/${{ matrix.logs_dir }}"
-          TAR="logs-${LOGNAME}.tgz"
+          TAR="logs-${LOGNAME}${{ matrix.debug == 'true' && '-debug' || '' }}.tgz"
           cd "$LOGROOT"
           tar -czf "$TAR" logs
           echo "LOG_TAR=$LOGROOT/$TAR" >> "$GITHUB_ENV"
@@ -192,12 +205,12 @@ jobs:
       - name: Upload logs artifact
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ env.LOGNAME }}
+          name: logs-${{ env.LOGNAME }}${{ matrix.debug == 'true' && '-debug' || '' }}
           path: ${{ env.LOG_TAR }}
           if-no-files-found: ignore
 
       - name: Upload GEMC tarball artifact
-        if: ${{ matrix.debug != 'true' }}
+        if: ${{ github.event_name == 'workflow_run' && matrix.debug != 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: gemc-tarball-${{ env.LOGNAME }}
@@ -223,7 +236,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -307,7 +320,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
 
       - name: Log in to GHCR
         if: ${{ env.DOCKERHUB_USERNAME != '' }}
@@ -366,7 +379,7 @@ jobs:
   dockerhub_readme:
     name: Update Docker Hub description
     needs: dockerhub_mirror
-    if: ${{ always() && needs.dockerhub_mirror.result == 'success' }}
+    if: ${{ always() && github.event_name == 'workflow_run' && needs.dockerhub_mirror.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -375,7 +388,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
 
       - name: Resolve Docker Hub repository path
         if: ${{ env.DOCKERHUB_USERNAME != '' }}
@@ -396,11 +409,9 @@ jobs:
     name: Deploy - summary
     if: >-
       ${{
-        always() &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'
+        always() && needs.overview.result != 'skipped'
       }}
-    needs: [ build_arch, manifest, dockerhub_mirror, dockerhub_readme ]
+    needs: [ overview, discover, build_arch, manifest, dockerhub_mirror, dockerhub_readme ]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed

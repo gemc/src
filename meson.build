@@ -322,24 +322,22 @@ subdir('bin')
 pkg = import('pkgconfig')
 pkgconfig_prog = find_program('pkg-config', 'pkgconf', required : true)
 gemc_pkgconfig_env = environment()
+gemc_pkgconfig_cflags = []
+private_packages = ['geant4_core', 'expat', 'zlib', 'sqlite3']
+if not bundled_clhep
+    gemc_pkgconfig_env.prepend('PKG_CONFIG_PATH', clhep_deps.get_variable(pkgconfig : 'libdir') / 'pkgconfig')
+    gemc_pkgconfig_cflags += '-I' + clhep_deps.get_variable(pkgconfig : 'includedir')
+    private_packages = ['clhep'] + private_packages
+endif
 gemc_pkgconfig_env.prepend('PKG_CONFIG_PATH', geant4_pc_path)
-gemc_pkgconfig_env.prepend('PKG_CONFIG_PATH', clhep_deps.get_variable(pkgconfig : 'libdir') / 'pkgconfig')
-clhep_pkgconfig_includedir = run_command(
-    pkgconfig_prog, '--variable=includedir', 'clhep',
-    env : gemc_pkgconfig_env,
-    check : true,
-).stdout().strip()
 geant4_pkgconfig_includedir = run_command(
     pkgconfig_prog, '--variable=includedir', 'geant4_core',
     env : gemc_pkgconfig_env,
     check : true,
 ).stdout().strip()
-gemc_pkgconfig_cflags = [
-    '-I' + clhep_pkgconfig_includedir,
-    '-I' + geant4_pkgconfig_includedir / 'Geant4',
-]
+gemc_pkgconfig_cflags += '-I' + geant4_pkgconfig_includedir / 'Geant4'
 gemc_pkgconfig_private_libs = []
-foreach private_pkg : ['clhep', 'geant4_core', 'expat', 'zlib', 'sqlite3']
+foreach private_pkg : private_packages
     gemc_pkgconfig_private_libs += run_command(
         pkgconfig_prog, '--libs', '--static', private_pkg,
         env : gemc_pkgconfig_env,

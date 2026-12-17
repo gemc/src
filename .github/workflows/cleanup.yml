@@ -203,7 +203,8 @@ jobs:
             const escapedImages = managedImages
               .map((image) => image.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
               .join('|');
-            const managedTag = new RegExp(`^.+-(${escapedImages})-[a-z0-9.]+(-(amd64|arm64))?$`);
+            // Only dev images expire when the matrix changes. Keep published release tags.
+            const managedTag = new RegExp(`^dev-(${escapedImages})-[a-z0-9.]+(-(amd64|arm64))?$`);
 
             core.info(`Keeping current tags: ${[...keepTags].sort().join(', ')}`);
             core.info(`Managed image families: ${managedImages.sort().join(', ')}`);

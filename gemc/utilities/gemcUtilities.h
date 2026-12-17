@@ -189,7 +189,8 @@ void define_new_gemc_units();
  *
  * @par Supported engine names
  * The engine names correspond to CLHEP random engines (examples include
- * `DRand48Engine`, `DualRand`, `HepJamesRandom`, `MTwistEngine`, `RanluxEngine`, etc.).
+ * `DualRand`, `HepJamesRandom`, `MTwistEngine` and `RanluxEngine`).
+ * Run `gemc help randomEngine` to list the engines available in this build.
  * The selection is performed by matching the `randomEngine` option string.
  *
  * @par Error handling

@@ -63,8 +63,8 @@ report_environment() {
     printf 'geant4-config: not found\n'
   fi
 
-  if [[ -n ${G4INSTALL:-} ]]; then
-    data_dir="$G4INSTALL/share/Geant4/data"
+  if [[ -n $config_path ]] && data_dir=$("$config_path" --prefix 2>/dev/null) && [[ -n $data_dir ]]; then
+    data_dir="$data_dir/share/Geant4/data"
     printf 'Geant4 data directory: %s\n' "$data_dir"
     if [[ -d $data_dir ]]; then
       LC_ALL=C ls -la "$data_dir" || printf 'Geant4 data directory could not be listed\n'
@@ -72,7 +72,7 @@ report_environment() {
       printf 'Geant4 data directory: not found\n'
     fi
   else
-    printf 'Geant4 data directory: unavailable (G4INSTALL is not set)\n'
+    printf 'Geant4 data directory: unavailable\n'
   fi
 }
 

@@ -63,27 +63,16 @@ namespace gemc {
         // event timeline and may be consumed by timing-aware detector/output implementations.
 
         // random engine name
-        // the names, that come from the CLHEP library, can be found with
-        // grep ": public HepRandomEngine" *.h $CLHEP_BASE_DIR/include/CLHEP/Random/* | awk -Fclass '{print $2}' | awk -F: '{print $1}'
-	    std::string help = "Random Engine Name: set the CLHEP:HepRandomEngine. Default: " +
-	                       std::string(gemc::DEFAULT_RANDOM_ENGINE) + "\n";
-	    help += std::string(goptions::HELPFILLSPACE) + "The available CLHEP:HepRandomEngine are:\n\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - DRand48Engine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - DualRand\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - Hurd160Engine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - Hurd288Engine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - HepJamesRandom\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - MTwistEngine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - NonRandomEngine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - RandEngine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - RanecuEngine\n";
-
-
-        help += std::string(goptions::HELPFILLSPACE) + " - Ranlux64Engine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - RanluxEngine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - RanluxppEngine final\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - RanshiEngine\n";
-        help += std::string(goptions::HELPFILLSPACE) + " - TripleRand\n";
+        std::string help = "CLHEP random engine (default " + std::string(gemc::DEFAULT_RANDOM_ENGINE) + ").\n";
+        for (const auto* name : {
+                 "DualRand", "HepJamesRandom", "MTwistEngine", "MixMaxRng",
+                 "RanecuEngine", "Ranlux64Engine", "RanluxEngine", "RanshiEngine",
+#ifndef GEMC_BUNDLED_CLHEP
+                 "DRand48Engine", "Hurd160Engine", "Hurd288Engine", "RandEngine", "TripleRand",
+#endif
+             }) {
+            help += std::string(goptions::HELPFILLSPACE) + " - " + name + "\n";
+        }
         goptions.defineOption(GVariable("randomEngine", gemc::DEFAULT_RANDOM_ENGINE, "randomEngine"), help);
 
         // random seed

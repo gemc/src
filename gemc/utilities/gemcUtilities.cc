@@ -291,24 +291,14 @@ namespace gemc {
 		}
 
 
-		// The names come from the CLHEP library, can be found with
-		// grep ": public HepRandomEngine" *.h $CLHEP_BASE_DIR/include/CLHEP/Random/* | awk -Fclass '{print $2}' | awk -F: '{print $1}'
-		//
-		// Select the engine implementation based on the configured string.
-		if (randomEngineName == "DRand48Engine")
-			G4Random::setTheEngine(new CLHEP::DRand48Engine(seed));
-		else if (randomEngineName == "DualRand")
+		if (randomEngineName == "DualRand")
 			G4Random::setTheEngine(new CLHEP::DualRand(seed));
-		else if (randomEngineName == "Hurd160Engine")
-			G4Random::setTheEngine(new CLHEP::Hurd160Engine(seed));
 		else if (randomEngineName == "HepJamesRandom")
 			G4Random::setTheEngine(new CLHEP::HepJamesRandom(seed));
 		else if (randomEngineName == "MTwistEngine")
 			G4Random::setTheEngine(new CLHEP::MTwistEngine(seed));
 		else if (randomEngineName == "MixMaxRng")
 			G4Random::setTheEngine(new CLHEP::MixMaxRng(seed));
-		else if (randomEngineName == "RandEngine")
-			G4Random::setTheEngine(new CLHEP::RandEngine(seed));
 		else if (randomEngineName == "RanecuEngine")
 			G4Random::setTheEngine(new CLHEP::RanecuEngine(seed));
 		else if (randomEngineName == "Ranlux64Engine")
@@ -317,14 +307,22 @@ namespace gemc {
 			G4Random::setTheEngine(new CLHEP::RanluxEngine(seed));
 		else if (randomEngineName == "RanshiEngine")
 			G4Random::setTheEngine(new CLHEP::RanshiEngine(seed));
+#ifndef GEMC_BUNDLED_CLHEP
+		else if (randomEngineName == "DRand48Engine")
+			G4Random::setTheEngine(new CLHEP::DRand48Engine(seed));
+		else if (randomEngineName == "Hurd160Engine")
+			G4Random::setTheEngine(new CLHEP::Hurd160Engine(seed));
 		else if (randomEngineName == "Hurd288Engine")
 			G4Random::setTheEngine(new CLHEP::Hurd288Engine(seed));
+		else if (randomEngineName == "RandEngine")
+			G4Random::setTheEngine(new CLHEP::RandEngine(seed));
 		else if (randomEngineName == "TripleRand")
 			G4Random::setTheEngine(new CLHEP::TripleRand(seed));
-	    else {
-		    log->error(gemc::EC__RANDOMENGINENOTFOUND,
-		                       "Random engine >%1< not found. Exiting.", randomEngineName);
-	    }
+#endif
+		else {
+			log->error(gemc::EC__RANDOMENGINENOTFOUND,
+			           "Random engine >%1< not found. Exiting.", randomEngineName);
+		}
 
 	    // Apply the seed after selecting the engine so the engine instance is active.
 		log->info(0, "Starting random engine %1 with seed %2", randomEngineName, seed);

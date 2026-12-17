@@ -65,15 +65,15 @@ Qt6 exists only in `src`. `clas12-systems` has no GUI and therefore no Qt depend
 
 ## CLHEP
 
-```meson
-clhep_deps = dependency('clhep', version : '>=2.4.7.1', include_type : 'system')
-```
+When `geant4-config --libs` lists `-lG4clhep`, both Geant4 dependency sets supply CLHEP. GEMC uses the
+headers under `include/Geant4` and links Geant4’s bundled library, even if a standalone CLHEP is installed.
+This support is upcoming in the next release. Run `gemc help randomEngine` to list the available engines.
+The bundled CLHEP omits `DRand48Engine`, `Hurd160Engine`, `Hurd288Engine`, `RandEngine` and `TripleRand`.
 
-Resolved through pkg-config (module name `clhep`), minimum version `2.4.7.1`, includes treated as system. It is
-attached to essentially every GEMC module library and to the `gemc` binary.
+For Geant4 builds using external CLHEP, Meson resolves `clhep` through pkg-config (minimum version
+`2.4.7.1`) and treats its includes as system headers.
 
-CLHEP is loaded **shared** here — no `static : true`. This is deliberate and is the one intentional difference
-from `clas12-systems`, which forces `static : true`:
+GEMC uses shared external CLHEP to keep one random engine per process.
 
 - In `src`, GEMC and Geant4 must share a **single** copy of CLHEP's stateful globals — most importantly the
   `HepRandom` engine singleton that Geant4 uses for all random numbers. One shared `libCLHEP` guarantees
@@ -90,13 +90,15 @@ Conclusion from the analysis: **do not make CLHEP static in `src`.** If a self-c
 ever an explicit goal, the only safe form would be conditional — `static : not use_sharedl` — keeping the
 shared and sanitizer builds on shared CLHEP. The payoff is marginal, so the current shared setup stands.
 
-`gemc.pc` still records `--libs --static clhep` under `libraries_private` regardless of this flag, so
-downstream static-link information is present either way.
+`gemc.pc` exports the bundled library through the private link flags from `geant4_core`. Only external
+CLHEP builds also query `pkg-config --libs --static clhep`.
 
 
 ## Geant4
 
 Geant4 ships no pkg-config file, so `src` builds its own and installs them for downstream use.
+GEMC uses the Xerces-C flags supplied by `geant4-config` for GDML. A Geant4 build without GDML needs
+no Xerces-C installation.
 
 1. **Find `geant4-config`.** `$G4INSTALL/bin/geant4-config` is preferred when `$G4INSTALL` is set (the module
    layout), otherwise a `geant4-config` on `PATH`. Missing → hard error.
