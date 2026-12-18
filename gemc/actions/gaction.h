@@ -101,11 +101,13 @@ public:
 	 * \param digi_map Shared map associating collection names with digitization routines.
 	 * \param analysis_accumulator GUI-only Analyzer service; null in batch mode.
 	 * \param conditions_run Shared conditions run published by EventDispenser before transport.
+	 * \param file_batch File event range published by EventDispenser before transport.
 	 */
 	explicit GAction(std::shared_ptr<GOptions> gopts,
 	                 std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
 	                 std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr,
-	                 std::shared_ptr<const std::atomic<int>> conditions_run = nullptr);
+	                 std::shared_ptr<const std::atomic<int>> conditions_run = nullptr,
+	                 std::shared_ptr<const GParticleFileBatch> file_batch = nullptr);
 
 	~GAction() override = default;
 
@@ -168,6 +170,7 @@ private:
 
 	/// Current simulation conditions run, supplied by the event dispenser before each batch.
 	std::shared_ptr<const std::atomic<int>> conditions_run;
+	std::shared_ptr<const GParticleFileBatch> file_batch;
 
 	/// Optional shared crate output; loaded before workers and retained through all action lifetimes.
 	std::shared_ptr<GSROFactory> sro_factory;
