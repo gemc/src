@@ -68,9 +68,11 @@ def main():
         assert "INFO L0: Using 4 threads." not in translated.stdout
         contains(run("-language=it", "-test_mode=plugin", "-probe_plugin=" + plugin), "Uso di 6 thread.")
         write_catalog(catalogs, messages={**MESSAGES, " %1  version: %2": " VERSION TEST %2: %1"})
-        banner = run("-v", "-language=it")
+        version = run("-v", "-language=it").stdout
+        assert re.fullmatch(r"\S+\n", version), version
+        banner = run("-vi", "-language=it")
         plain = re.sub(r"\x1b\[[0-9;]*m", "", banner.stdout)
-        assert re.search(r"^ VERSION TEST [^\n]+: test_glogger_translation$", plain, re.MULTILINE), plain
+        assert f" VERSION TEST {version.strip()}: test_glogger_translation" in plain.splitlines(), plain
         quiet = run("-language=it")
         assert "Dettaglio 9." not in quiet.stdout and "DEBUG:" not in quiet.stdout
         fatal = run("-language=it", "-test_mode=error")

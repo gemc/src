@@ -28,6 +28,7 @@ constexpr int stress_events = 512;
 constexpr int stress_multiplicity = 32;
 
 struct StressResults {
+	std::shared_ptr<std::vector<GparticlePtr>> defaults = std::make_shared<std::vector<GparticlePtr>>();
 	std::atomic<int> checked_events{0};
 	std::atomic<int> invalid_events{0};
 	std::atomic<unsigned int> worker_mask{0};
@@ -72,6 +73,8 @@ public:
 		options_(std::move(options)), particles_(std::move(particles)), results_(std::move(results)) {}
 
 	void Build() const override {
+		// Exercise the same empty list on all four workers before testing configured particles.
+		GPrimaryGeneratorAction fallback(options_, results_->defaults);
 		SetUserAction(new GPrimaryGeneratorAction(options_, particles_));
 		SetUserAction(new RuntimeRecordCheckingAction(results_));
 	}
@@ -143,6 +146,12 @@ int main(int argc, char* argv[]) {
 		new SharedGeneratorActionInitialization(stress_options, stress_particles, stress_results));
 	runManager->Initialize();
 	runManager->BeamOn(stress_events);
+
+	if (stress_results->defaults->size() != 1 || !stress_results->defaults->front()) {
+		std::cerr << "Expected one shared default particle after worker initialization.\n";
+		delete runManager;
+		return EXIT_FAILURE;
+	}
 
 	constexpr unsigned int expected_worker_mask = (1U << 4U) - 1U;
 	if (stress_results->checked_events.load(std::memory_order_relaxed) != stress_events ||

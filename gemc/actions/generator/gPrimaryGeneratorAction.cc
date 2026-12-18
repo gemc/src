@@ -6,6 +6,8 @@
 // geant4
 #include "G4Event.hh"
 
+#include <mutex>
+
 thread_local GParticleEvent GPrimaryGeneratorAction::current_generated_particles;
 thread_local GParticleEvent GPrimaryGeneratorAction::current_generated_tracked_particles;
 thread_local GParticleRecordEvent GPrimaryGeneratorAction::current_generated_particle_records;
@@ -68,10 +70,15 @@ GPrimaryGeneratorAction::GPrimaryGeneratorAction(std::shared_ptr<GOptions> gopts
 	gparticleFileEvents          = gparticle::getGParticleEventsFromSources(gopts, log);
 	allGparticleFileRecordEvents = gparticle::getGParticleRecordEventsFromSources(gopts, log);
 
-	if (gparticles->empty() && allGparticleFileRecordEvents.empty()) {
-		auto default_particle = Gparticle::create_default_gparticle(log);
-		log->info(1, "No gparticle was defined. Creating default:%1", *default_particle);
-		gparticles->emplace_back(default_particle);
+	// Workers construct their generators concurrently with the same GUI particle list.
+	if (allGparticleFileRecordEvents.empty()) {
+		static std::mutex default_particle_mutex;
+		const std::lock_guard lock(default_particle_mutex);
+		if (gparticles->empty()) {
+			auto default_particle = Gparticle::create_default_gparticle(log);
+			log->info(1, "No gparticle was defined. Creating default:%1", *default_particle);
+			gparticles->emplace_back(default_particle);
+		}
 	}
 }
 
