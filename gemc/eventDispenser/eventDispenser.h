@@ -12,6 +12,8 @@
 #include <stdexcept>
 #include <vector>
 
+struct GParticleFileBatch;
+
 /**
  * \file eventDispenser.h
  * \brief Declares the EventDispenser class.
@@ -51,11 +53,13 @@ public:
 	 *        constants and translation tables.
 	 * \param analysisAccumulator GUI-only Analyzer service; null in batch mode.
 	 * \param conditions_run Shared run number updated before dispatching events or a startup macro.
+	 * \param file_batch File event range updated before dispatching each batch.
 	 */
 	EventDispenser(const std::shared_ptr<GOptions>&                                 gopt,
 	               const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
 	               std::shared_ptr<GAnalysisAccumulator> analysisAccumulator = nullptr,
-	               std::shared_ptr<std::atomic<int>> conditions_run = nullptr);
+	               std::shared_ptr<std::atomic<int>> conditions_run = nullptr,
+	               std::shared_ptr<GParticleFileBatch> file_batch = nullptr);
 
 private:
 	/**
@@ -115,8 +119,9 @@ private:
 	 * \ref getRunEvents "getRunEvents()".
 	 *
 	 * \param nevents_to_process Total number of events that need to be distributed.
+	 * \param seed Explicit job seed, or an empty value to seed from system entropy.
 	 */
-	void distributeEvents(int nevents_to_process);
+	void distributeEvents(int nevents_to_process, std::optional<int> seed);
 
 	/// Load constants and translation tables, reporting plugin exceptions with their run and variation.
 	void loadRunConditions(int runNumber);
@@ -143,6 +148,7 @@ private:
 	/** \brief GUI-only service that communicates the simulation run number to worker shards. */
 	std::shared_ptr<GAnalysisAccumulator> analysisAccumulator;
 	std::shared_ptr<std::atomic<int>> conditions_run;
+	std::shared_ptr<GParticleFileBatch> file_batch;
 
 public:
 	/**
