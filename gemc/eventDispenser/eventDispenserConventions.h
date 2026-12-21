@@ -16,4 +16,6 @@ namespace eventDispenser {
  */
 inline constexpr int ERR_EVENTDISTRIBUTIONFILENOTFOUND = 701;
 
+inline constexpr int ERR_BEAM_ON = 702;
+
 } // namespace eventDispenser

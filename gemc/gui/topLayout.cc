@@ -93,7 +93,7 @@ void GemcGUI::beamOn() {
 		analysisAccumulator->beginBeamOn(false);
 #endif
 	}
-	eventDispenser->processEvents();
+	if (!eventDispenser->processEvents()) { return; }
 	if (physicsView) { physicsView->refreshProcesses(); }
 #ifdef GEMC_HAS_QTCHARTS
 	if (analysisView != nullptr) { analysisView->refresh(); }
@@ -116,7 +116,8 @@ void GemcGUI::cycleBeamOn() {
 		analysisAccumulator->beginBeamOn(false);
 #endif
 	}
-	eventDispenser->processEvents();
+	if (!eventDispenser->processEvents()) { gtimer->stop(); return; }
+	updateGui();
 	if (physicsView) { physicsView->refreshProcesses(); }
 #ifdef GEMC_HAS_QTCHARTS
 	if (analysisView != nullptr) { analysisView->refresh(); }

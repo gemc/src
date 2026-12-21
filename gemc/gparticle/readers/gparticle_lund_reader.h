@@ -18,6 +18,11 @@ public:
 	/// \brief Inherit the base reader constructor.
 	using GParticleReader::GParticleReader;
 
+	/// Fill either or both event views in a single pass over the file.
+	void read(const GParticleSourceDefinition& source, const std::shared_ptr<GLogger>& logger,
+	          GParticleEvents* particles, GParticleRecordEvents* records, bool propagated_only = true);
+
+
 	/**
 	 * \brief Loads all propagated Lund particles as one flattened list.
 	 *

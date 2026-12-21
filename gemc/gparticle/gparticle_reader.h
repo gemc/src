@@ -209,7 +209,17 @@ public:
 	static GParticleReader* instantiate(dlhandle h, std::shared_ptr<GOptions> gopts);
 };
 
+/// Two read-only views of the same input, shared by all primary generators.
+struct GParticleInput {
+	GParticleEvents particles;
+	GParticleRecordEvents records;
+};
+
 namespace gparticle {
+/// Load configured sources once for this job. No configured sources yield a null pointer.
+std::shared_ptr<const GParticleInput> loadInput(const std::shared_ptr<GOptions>& gopts,
+                                                const std::shared_ptr<GLogger>& logger);
+
 /**
  * \brief Parses all configured \c -gparticlefile entries.
  *

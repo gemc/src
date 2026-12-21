@@ -10,7 +10,7 @@ from pathlib import Path
 def run(binary, plugin_path, work, seed):
     return subprocess.run(
         [binary, f"-plugin_path={plugin_path}", "-n=12", "-nthreads=1",
-         f"-seed={seed}", "-run_weights=weights.txt"],
+         "-run_weights=weights.txt", *([] if seed is None else [f"-seed={seed}"])],
         cwd=work, capture_output=True, text=True, timeout=30,
     )
 
@@ -35,6 +35,12 @@ def main():
         work = Path(directory)
         weights = work / "weights.txt"
         weights.write_text("11 1\n12 1\n13 1\n14 0\n")
+        automatic = run(binary, plugin_path, work, seed=None)
+        expected = allocation(automatic)
+        match = re.search(r"Starting random engine \S+ with seed (-?\d+)", automatic.stdout)
+        assert match, automatic.stdout
+        assert allocation(run(binary, plugin_path, work, int(match[1]))) == expected
+
         repeated = [allocation(run(binary, plugin_path, work, seed=12345)) for _ in range(3)]
         assert repeated[0] == repeated[1] == repeated[2], (
             f"Identical seeds produced different allocations: {repeated}"

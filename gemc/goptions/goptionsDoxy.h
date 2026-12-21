@@ -116,7 +116,7 @@
  * `C` and `POSIX` locales select English.
  * Missing translations use the original English template, without changing numeric formatting.
  * The startup/version banner shares these catalogs; paths, dates, citation, and author are parameters.
- * `-v -language=it` honors overrides before or after the version flag. Version remains an early action
+ * `-vv -language=it` honors overrides before or after the version flag. Version remains an early action
  * without reading YAML; the normal startup banner uses the fully parsed command-line/YAML settings.
 
  *

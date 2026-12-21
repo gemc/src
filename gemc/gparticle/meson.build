@@ -27,7 +27,6 @@ LD += {
                           'gparticle.h',
                           'gparticle_options.h',
                           'gparticle_reader.h',
-                          'gparticle_file_batch.h',
                           'gparticleConventions.h'
                       ),
 

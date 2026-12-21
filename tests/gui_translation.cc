@@ -65,7 +65,9 @@ int main(int argc, char* argv[]) {
 	G4ParticleTable::GetParticleTable()->SetReadiness(true);
 	auto routines = std::make_shared<const gdynamicdigitization::dRoutinesMap>();
 	auto accumulator = makeAnalysisAccumulator(true);
-	auto dispenser = std::make_shared<EventDispenser>(options, routines, accumulator);
+	auto context = std::make_shared<GRunContext>(options->getRequiredScalarInt("run"));
+	context->file_limit = [] { return std::size_t{5}; };
+	auto dispenser = std::make_shared<EventDispenser>(options, routines, accumulator, context);
 	GemcGUI window(options, dispenser, nullptr, accumulator);
 	window.show();
 	application->processEvents();
@@ -97,8 +99,12 @@ int main(int argc, char* argv[]) {
 	events->setText("3");
 	runButton->click();
 	report["counter_first"] = counter->text();
-	events->setText("2");
+	// Simulate the three file events consumed by the first command. Only two remain.
+	context->event_offset.store(3);
+	events->setText("4");
 	runButton->click();
+	context->event_offset.store(5);
+	runButton->click(); // An exhausted file must leave both the counter and last command unchanged.
 	report["counter_final"] = counter->text();
 	report["beam_command"] = QString::fromStdString(commands.beamValue).trimmed();
 

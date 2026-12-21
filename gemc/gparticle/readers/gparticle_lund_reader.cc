@@ -183,13 +183,20 @@ GParticleRecord make_record_from_lund(const LundParticleLine& particle,
 GParticleEvents GParticleLundReader::loadParticleEvents(const GParticleSourceDefinition& source,
                                                         const std::shared_ptr<GLogger>& logger,
                                                         bool propagated_only) {
-	GParticleEvents           events;
-	std::ifstream             input(source.filename);
+	GParticleEvents events;
+	read(source, logger, &events, nullptr, propagated_only);
+	return events;
+}
+
+void GParticleLundReader::read(const GParticleSourceDefinition& source, const std::shared_ptr<GLogger>& logger,
+                               GParticleEvents* particles, GParticleRecordEvents* records,
+                               bool propagated_only) {
+	std::ifstream input(source.filename);
 
 	if (!input.is_open()) {
 		logger->error(
 			gparticle::ERR_GPARTICLEFILEOPEN, "Could not open Lund particle file <%1>", source.filename);
-		return events;
+		return;
 	}
 
 	std::string line;
@@ -215,7 +222,7 @@ GParticleEvents GParticleLundReader::loadParticleEvents(const GParticleSourceDef
 		}
 
 		bool have_first_particle_line = false;
-		if (!std::getline(input, line)) {
+		if (particle_count > 0 && !std::getline(input, line)) {
 			logger->error(
 				gparticle::ERR_GPARTICLEFILEFORMAT,
 				"Lund event header must be followed by a blank line in <%1>", source.filename);
@@ -223,7 +230,8 @@ GParticleEvents GParticleLundReader::loadParticleEvents(const GParticleSourceDef
 		}
 		if (!is_blank_line(line)) { have_first_particle_line = true; }
 
-		GParticleEvent event_particles;
+		if (particles) { particles->emplace_back(); }
+		if (records) { records->emplace_back(); }
 		for (int i = 0; i < particle_count; i++) {
 			if (have_first_particle_line) {
 				have_first_particle_line = false;
@@ -259,17 +267,20 @@ GParticleEvents GParticleLundReader::loadParticleEvents(const GParticleSourceDef
 				continue;
 			}
 
-			if (propagated_only && lund_particle.type != LUND_PROPAGATED_TYPE) { continue; }
-
-			auto particle = make_gparticle_from_lund(lund_particle, logger);
-			if (particle != nullptr) { event_particles.emplace_back(particle); }
+			if (records) { records->back().emplace_back(make_record_from_lund(lund_particle, logger)); }
+			if (particles && (!propagated_only || lund_particle.type == LUND_PROPAGATED_TYPE)) {
+				auto particle = make_gparticle_from_lund(lund_particle, logger);
+				if (particle) { particles->back().emplace_back(std::move(particle)); }
+			}
 		}
-
-		events.emplace_back(std::move(event_particles));
 	}
 
-	logger->info(1, "Loaded %1 Lund events from <%2>", events.size(), source.filename);
-	return events;
+	if (particles) {
+		logger->info(1, "Loaded %1 Lund events from <%2>", particles->size(), source.filename);
+	} else if (records) {
+		logger->info(1, "Loaded %1 Lund generated-particle record events from <%2>",
+		             records->size(), source.filename);
+	}
 }
 
 std::vector<GparticlePtr> GParticleLundReader::loadParticles(const GParticleSourceDefinition& source,
@@ -286,87 +297,6 @@ std::vector<GparticlePtr> GParticleLundReader::loadParticles(const GParticleSour
 GParticleRecordEvents GParticleLundReader::loadParticleRecordEvents(const GParticleSourceDefinition& source,
                                                                     const std::shared_ptr<GLogger>& logger) {
 	GParticleRecordEvents events;
-	std::ifstream         input(source.filename);
-
-	if (!input.is_open()) {
-		logger->error(
-			gparticle::ERR_GPARTICLEFILEOPEN, "Could not open Lund particle file <%1>", source.filename);
-		return events;
-	}
-
-	std::string line;
-	while (std::getline(input, line)) {
-		if (is_blank_line(line)) { continue; }
-
-		const auto header_values = parse_lund_header(line);
-		if (header_values.size() < LUND_MIN_HEADER_COLUMNS || header_values.size() > LUND_MAX_HEADER_COLUMNS) {
-			logger->error(
-				gparticle::ERR_GPARTICLEFILEFORMAT, "Malformed Lund event header in <%1>: %2", source.filename,
-				line);
-			continue;
-		}
-
-		const auto particle_count = static_cast<int>(header_values.front());
-		if (particle_count < 0 || particle_count != header_values.front()) {
-			logger->error(
-				gparticle::ERR_GPARTICLEFILEFORMAT,
-				"Lund event header first column must be a non-negative integer in <%1>: %2", source.filename,
-				line);
-			continue;
-		}
-
-		bool have_first_particle_line = false;
-		if (!std::getline(input, line)) {
-			logger->error(
-				gparticle::ERR_GPARTICLEFILEFORMAT,
-				"Lund event header must be followed by a blank line in <%1>", source.filename);
-			continue;
-		}
-		if (!is_blank_line(line)) { have_first_particle_line = true; }
-
-		GParticleRecordEvent event_particles;
-		for (int i = 0; i < particle_count; i++) {
-			if (have_first_particle_line) {
-				have_first_particle_line = false;
-			}
-			else if (!std::getline(input, line)) {
-				logger->error(
-					gparticle::ERR_GPARTICLEFILEFORMAT,
-					"Lund event declared %1 particles but ended after %2 particle lines in <%3>",
-					particle_count, i, source.filename);
-				break;
-			}
-
-			if (is_blank_line(line)) {
-				logger->error(
-					gparticle::ERR_GPARTICLEFILEFORMAT,
-					"Unexpected blank line inside Lund particle block in <%1>", source.filename);
-				continue;
-			}
-
-			LundParticleLine lund_particle;
-			if (!parse_lund_particle_line(line, lund_particle)) {
-				logger->error(
-					gparticle::ERR_GPARTICLEFILEFORMAT, "Malformed Lund particle line in <%1>: %2",
-					source.filename, line);
-				continue;
-			}
-
-			if (lund_particle.index != i + 1) {
-				logger->error(
-					gparticle::ERR_GPARTICLEFILEFORMAT,
-					"Lund particle index must start from 1 and follow particle order in <%1>: %2",
-					source.filename, line);
-				continue;
-			}
-
-			event_particles.emplace_back(make_record_from_lund(lund_particle, logger));
-		}
-
-		events.emplace_back(std::move(event_particles));
-	}
-
-	logger->info(
-		1, "Loaded %1 Lund generated-particle record events from <%2>", events.size(), source.filename);
+	read(source, logger, nullptr, &events);
 	return events;
 }

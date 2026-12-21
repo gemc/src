@@ -1,7 +1,6 @@
 #pragma once
 
 #include <memory>
-#include <atomic>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -13,6 +12,7 @@
 
 // gemc
 #include <gemc/gbase/gbase.h>
+#include <gemc/gbase/gRunContext.h>
 #include <gemc/ganalysis/gAnalysisAccumulator.h>
 #include <gemc/gdynamicDigitization/gdynamicdigitization.h>
 #include <gemc/gstreamer/gstreamer.h>
@@ -79,13 +79,13 @@ public:
 	 * \param digi_map Shared map associating collection names with digitization routines.
 	 * \param analysis_accumulator GUI-only Analyzer service; null in batch mode.
 	 * \param sro_factory Streaming-readout factory; null when streaming readout is not used.
-	 * \param conditions_run Selected conditions run; when omitted, standalone callers use the Geant4 run ID.
+	 * \param run_context Shared run information. Standalone callers default to the Geant4 run ID.
 	 */
 	explicit GRunAction(std::shared_ptr<GOptions>                           gopts,
 						std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
 						std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr,
 						std::shared_ptr<GSROFactory> sro_factory = nullptr,
-	                        std::shared_ptr<const std::atomic<int>> conditions_run = nullptr);
+	                        std::shared_ptr<const GRunContext> run_context = nullptr);
 
 	/// Finalize all files retained across runs after the last event and run summary have been published.
 	~GRunAction() override;
@@ -236,7 +236,7 @@ private:
 	OutputMaps thread_outputs;
 	OutputMaps run_outputs;
 	int conditions_run_number = 0;
-	std::shared_ptr<const std::atomic<int>> conditions_run;
+	std::shared_ptr<const GRunContext> run_context;
 
 	/**
 	 * \brief Moves the current worker-thread run data into the shared completed-run pool.

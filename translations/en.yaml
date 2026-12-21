@@ -335,6 +335,11 @@ messages:
   # gemc/gfields/gfieldFactories/multipoles/gfield_multipoles.cc
   ? "Axial field mode (solenoid-like). Strength: %1 T, Field: (%2, %3, %4)"
   : "Axial field mode (solenoid-like). Strength: %1 T, Field: (%2, %3, %4)"
+  # gemc/eventDispenser/eventDispenser.cc
+  "BeamOn failed for run %1 (command status %2).": "BeamOn failed for run %1 (command status %2)."
+  # gemc/eventDispenser/eventDispenser.cc
+  ? "BeamOn stopped after %1 of %2 events. Cannot safely resume file input."
+  : "BeamOn stopped after %1 of %2 events. Cannot safely resume file input."
   # gemc/g4system/g4materials.cc
   "Building material <%1> with components:": "Building material <%1> with components:"
   # gemc/gsystem/gsystemFactories/cad/loadGeometry.cc
@@ -494,6 +499,8 @@ messages:
     %1 (zero-based)."
   : "File-backed particle input exhausted: %1 available events, %2 requested, first unavailable event index \
     %1 (zero-based)."
+  # gemc/eventDispenser/eventDispenser.cc
+  "File-backed particle input is empty.": "File-backed particle input is empty."
   # gemc/gstreamer/factories/ROOT/gRootTree.cc
   ? "Filling header tree for local event n. %1 threadID %2"
   : "Filling header tree for local event n. %1 threadID %2"
@@ -738,6 +745,8 @@ messages:
   : "GVolume <%1> has unsupported g4placement_type <%2>. Use 'active' or 'passive'."
   # gemc/gphysics/gphysics.cc
   "Geant4 Version %1 %2": "Geant4 Version %1 %2"
+  # gemc/eventDispenser/eventDispenser.cc
+  "Geant4 beamOn command is unavailable.": "Geant4 beamOn command is unavailable."
   # gemc/utilities/gemcUtilities.cc
   "Geant4 macro failed: %1 (command status %2)": "Geant4 macro failed: %1 (command status %2)"
   # gemc/gparticle/gparticle.cc
@@ -979,6 +988,9 @@ messages:
   "Registering %1 into factory map": "Registering %1 into factory map"
   # gemc/gsd/gsd.h
   "Registering touchable gvolume <%1> with value: %2": "Registering touchable gvolume <%1> with value: %2"
+  # gemc/eventDispenser/eventDispenser.cc
+  ? "Requested %1 events, but only %2 file events remain. Processing %2 events."
+  : "Requested %1 events, but only %2 file events remain. Processing %2 events."
   # gemc/gtranslationTable/gtranslationTable.cc
   "Retrieved Electronic using key <%1> in TT map: %2": "Retrieved Electronic using key <%1> in TT map: %2"
   # gemc/gdetector/gdetectorConstruction.cc

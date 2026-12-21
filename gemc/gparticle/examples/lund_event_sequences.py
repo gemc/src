@@ -11,8 +11,11 @@ def lund_particle(index, pid, kind, momentum):
     return f"{index} 0 {kind} {pid} 0 0 0 0 {momentum} {momentum + 0.000001} 0 0 0 0\n"
 
 
-def run_gemc(args, work, events, count, *extra):
+def run_gemc(args, work, events, count, *extra, macro=None):
     work.mkdir()
+    if macro:
+        (work / "commands.mac").write_text(macro)
+        extra = (*extra, "-geant4_macro=commands.mac")
     records = []
     for tracked, untracked in events:
         records.append(f"{len(tracked) + len(untracked)} 1 1 0 0 0 0 0 0 0\n")
@@ -52,8 +55,18 @@ def verify_events(work, weighted):
     assert sorted(float(row["p"]) for row in generated) == [
         1000 * p for p in (*range(1, 13), *range(21, 33))
     ], generated
+    # Each run restarts its local IDs. The file index advances independently of worker order.
+    mapping = sorted((int(row["run"]), int(row["evn"]), float(row["p"])) for row in tracked)
+    assert [p for _, _, p in mapping] == [1000 * p for p in range(1, 13)], mapping
+    for run in {r for r, _, _ in mapping}:
+        ids = [event for r, event, _ in mapping if r == run]
+        assert ids == list(range(len(ids))), ids
+    untracked = sorted((int(row["run"]), int(row["evn"]), float(row["p"])) for row in generated
+                       if int(row["type"]) == 0)
+    assert untracked == [(r, event, p + 20000) for r, event, p in mapping], untracked
     if weighted:
         assert {int(row["run"]) for row in tracked} == {11, 12}, tracked
+    return mapping
 
 
 def test_offsets(args, root):
@@ -62,15 +75,32 @@ def test_offsets(args, root):
     single = run_gemc(args, control, events, 12, "-nthreads=1")
     assert single.returncode == 0, single.stderr + single.stdout
     verify_events(control, weighted=False)
+    reference = None
     for name, settings in (
         ("combined", ("-nthreads=1",)),
         ("split", ("-nthreads=1", "-runs_to_separate_files")),
-        ("multithreaded", ("-nthreads=2", "-runs_to_separate_files")),
+        ("multithreaded", ("-nthreads=2", "-runs_to_separate_files", "-verbosity.gaction=1")),
     ):
         work = root / name
         result = run_gemc(args, work, events, 12, "-run_weights=weights.txt", *settings)
         assert result.returncode == 0, result.stderr + result.stdout
-        verify_events(work, weighted=True)
+        if name == "multithreaded":
+            assert result.stdout.count("Loaded 12 Lund events") == 1, result.stdout
+        mapping = verify_events(work, weighted=True)
+        if reference is None:
+            reference = mapping
+        assert mapping == reference
+
+    for threads in (1, 2):
+        work = root / f"macro{threads}"
+        result = run_gemc(args, work, events, 0, f"-nthreads={threads}",
+                          macro="/run/beamOn 5\n/run/beamOn 10\n/run/beamOn 1\n")
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert "only 7 file events remain" in result.stderr + result.stdout
+        assert "only 0 file events remain" in result.stderr + result.stdout
+        pairs = sorted((int(row["evn"]), float(row["p"])) for row in banks(work, "generated_tracked"))
+        expected = [(i, (start + i) * 1000) for start, size in ((1, 5), (6, 7)) for i in range(size)]
+        assert pairs == sorted(expected), pairs
 
 
 def test_exhaustion(args, root):
@@ -86,10 +116,22 @@ def test_exhaustion(args, root):
         ("weighted_short", ("-run_weights=weights.txt",)),
     ):
         result = run_gemc(args, root / label, events, 5, "-nthreads=1", *extra)
-        assert result.returncode != 0, f"{label} returned success:\n{result.stdout}"
-        assert "File-backed particle input exhausted" in result.stderr, result.stderr
-        assert "4 available events" in result.stderr and "event index 4" in result.stderr, result.stderr
-        assert not banks(root / label, "generated_tracked"), "Batch preflight let primary generation start"
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert "only 4 file events remain" in result.stdout + result.stderr
+        assert len(banks(root / label, "generated")) == 4
+        assert len(banks(root / label, "generated_tracked")) == 3
+        if extra:
+            assert "initialized with 4 events distributed" in result.stdout, result.stdout
+
+    empty = run_gemc(args, root / "empty", [], 1, "-nthreads=1")
+    assert empty.returncode != 0, empty.stdout
+    assert "File-backed particle input is empty" in empty.stderr, empty.stderr
+
+    invalid = root / "invalid"
+    result = run_gemc(args, invalid, events, 0, "-nthreads=1",
+                      macro="/run/beamOn invalid\n/run/beamOn 1\n")
+    assert result.returncode != 0 and "Geant4 macro failed" in result.stderr, result.stderr
+    assert not banks(invalid, "generated_tracked")
 
     mixed = root / "mixed"
     result = run_gemc(

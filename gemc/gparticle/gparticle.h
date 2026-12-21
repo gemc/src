@@ -402,6 +402,9 @@ private:
 														   double                  delta,
 														   gutilities::randomModel model) const;
 
+	/// Sample theta uniformly in solid angle over the physical part of center ± delta.
+	[[nodiscard]] double sampleCosineTheta(double center, double delta) const;
+
 	/** \brief Computes (and randomizes) the momentum magnitude for this particle. */
 	[[nodiscard]] double calculateMomentum() const;
 

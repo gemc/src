@@ -64,7 +64,7 @@
  *     - weights are interpreted as relative ratios and normalized internally
  *     - incomplete pairs, invalid tokens, empty files, and negative or non-finite weights fail at startup
  *     - the weights must have a finite positive sum; validation also runs with `n=0`
- *     - an explicit `-seed` reproduces the allocation with the same executable and inputs
+ *     - pass the logged seed to `-seed` to replay the allocation with the same executable and inputs
  *   - File format:
  *     - two columns: `<run_number> <weight>`
  *

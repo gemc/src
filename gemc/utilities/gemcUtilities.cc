@@ -272,7 +272,7 @@ namespace gemc {
 
 #include <unistd.h>  // needed for get_pid
 
-	void start_random_engine(const std::shared_ptr<GOptions>& gopts, const std::shared_ptr<GLogger>& log) {
+	int start_random_engine(const std::shared_ptr<GOptions>& gopts, const std::shared_ptr<GLogger>& log) {
 		auto randomEngineName = gopts->getRequiredScalarString("randomEngine");
 		auto configuredSeed   = gopts->getOptionalScalarInt("seed");
 		G4int seed{};
@@ -327,5 +327,6 @@ namespace gemc {
 	    // Apply the seed after selecting the engine so the engine instance is active.
 		log->info(0, "Starting random engine %1 with seed %2", randomEngineName, seed);
 		G4Random::setTheSeed(seed);
+		return seed;
 	}
 }

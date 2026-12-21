@@ -164,6 +164,9 @@ GOptions defineOptions() {
 	file_help += "\n";
 	file_help += "Formats are case-insensitive. Additional formats can be provided by dynamic plugins named ";
 	file_help += "gparticle_<format>_plugin.gplugin exporting GParticleReaderFactory. \n \n";
+	file_help += "File events continue across weighted runs, GUI batches and macro beamOn commands.\n";
+	file_help += "File-only jobs warn and use the remaining events. Empty input fails for a positive request.\n";
+	file_help += "Inline particles continue after file input ends.\n\n";
 	file_help += "Example: \n";
 	file_help += "-gparticlefile=\"[{format: lund, filename: a.lund}]\" \n";
 

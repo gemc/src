@@ -15,6 +15,7 @@
 #include "goptions.h"
 #include "goptionsConventions.h"
 #include "gversion.h"
+#include "geant4Version.h"
 
 // gemc
 #include "gutilities.h"
@@ -153,8 +154,8 @@ GOptions::GOptions(int argc, char* argv[], const GOptions& user_defined_options)
 			cout << gversion << endl;
 			exit(EXIT_SUCCESS);
 		}
-		else if (strcmp(argv[i], "-vi") == 0 || strcmp(argv[i], "--vi") == 0 ||
-			strcmp(argv[i], "-version-info") == 0 || strcmp(argv[i], "--version-info") == 0) {
+		else if (strcmp(argv[i], "-vv") == 0 || strcmp(argv[i], "--vv") == 0 ||
+			strcmp(argv[i], "-version-verbose") == 0 || strcmp(argv[i], "--version-verbose") == 0) {
 			// The banner language override may appear anywhere in argv.
 			for (int argument = 1; argument < argc; ++argument) {
 				string candidate = argv[argument];
@@ -428,7 +429,7 @@ void GOptions::validateCommandLineArguments(int argc, char* argv[], const vector
 	// Tokens handled by the early help/version loop; they are legal on their own.
 	static const vector<string> meta = {
 		"-h", "--h", "-help", "--help", "-hweb", "-v", "--v", "-version", "--version",
-		"-vi", "--vi", "-version-info", "--version-info"
+		"-vv", "--vv", "-version-verbose", "--version-verbose"
 	};
 
 	for (int i = 1; i < argc; i++) {
@@ -788,7 +789,7 @@ void GOptions::printHelp() const {
 		string("print this help in web format and exit"),
 		string("-v, --v, -version, --version") + guts::RST,
 		string("print only the version tag and exit"),
-		string("-vi, --vi, -version-info, --version-info") + guts::RST,
+		string("-vv, --vv, -version-verbose, --version-verbose") + guts::RST,
 		string("print the full version banner and exit\n"),
 		string("help <value>") + guts::RST,
 		string("print detailed help for option <value> and exit"),
@@ -831,6 +832,7 @@ void GOptions::print_version() {
 	const auto colored = [](const string& value) { return string(guts::KGRN) + value + guts::RST; };
 	const string executable = string(guts::KGRN) + guts::KBOLD + executableName + guts::RST;
 	cout << catalog->format(" %1  version: %2", executable, colored(gversion)) << endl;
+	cout << catalog->format(" %1  version: %2", "Geant4", colored(GEMC_GEANT4_VERSION)) << endl;
 	cout << catalog->format(" Called from: %1", colored(executableCallingDir)) << endl;
 	cout << catalog->format(" Install: %1", colored(installDir)) << endl;
 	cout << catalog->format(" Released on: %1", colored(grelease_date)) << endl;

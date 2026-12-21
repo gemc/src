@@ -6,10 +6,9 @@
 // gemc
 #include <gemc/goptions/goptions.h>
 #include <gemc/gbase/gbase.h>
+#include <gemc/gbase/gRunContext.h>
 #include <gemc/gparticle/gparticle_options.h>
 #include <gemc/gparticle/gparticle_reader.h>
-
-struct GParticleFileBatch;
 
 // geant4
 #include "G4VUserPrimaryGeneratorAction.hh"
@@ -55,7 +54,7 @@ inline GOptions defineOptions() {
  * This class is the GEMC implementation of the Geant4 primary-generator action.
  * It owns a \c G4ParticleGun and a list of configured Gparticle objects.
  * Inline particles from \c -gparticle are generated for every event, while
- * \c -gparticlefile sources are indexed by Geant4 event id.
+ * \c -gparticlefile sources use the job offset plus the local Geant4 event ID.
  *
  * For every event, \ref GPrimaryGeneratorAction::GeneratePrimaries "GeneratePrimaries()"
  * iterates over the configured particle definitions and delegates the actual shooting
@@ -91,7 +90,8 @@ public:
 	 *         worker-thread instances share the same GparticlePtr objects as the GUI). */
 	GPrimaryGeneratorAction(std::shared_ptr<GOptions> gopts,
 	                        std::shared_ptr<std::vector<GparticlePtr>> particles,
-	                        std::shared_ptr<const GParticleFileBatch> file_batch = nullptr);
+	                        std::shared_ptr<const GRunContext> run_context = nullptr,
+	                        std::shared_ptr<const GParticleInput> input = nullptr);
 
 	~GPrimaryGeneratorAction() override = default;
 
@@ -170,25 +170,9 @@ private:
 	 */
 	std::shared_ptr<std::vector<GparticlePtr>> gparticles;
 
-	std::shared_ptr<const GParticleFileBatch> file_batch;
-	bool uses_file_input;
-
-	/**
-	 * \brief File-backed particle events, indexed by their position in the input stream.
-	 *
-	 * These records are kept separate from \ref gparticles so worker threads do not
-	 * replay the full file on every event. Each generated event consumes only the
-	 * matching file event record.
-	 */
-	GParticleEvents gparticleFileEvents;
-
-	/**
-	 * \brief File-backed generated-particle records, indexed by their position in the input stream.
-	 *
-	 * This record view preserves all parsed file particles for the
-	 * \c generated output bank, including rows that are not propagated in Geant4.
-	 */
-	GParticleRecordEvents allGparticleFileRecordEvents;
+	std::shared_ptr<const GRunContext> run_context;
+	/// Shared input views. Particle guns and generated records remain worker-local.
+	std::shared_ptr<const GParticleInput> file_input;
 
 	/// \brief Thread-local \ref GParticleEvent snapshot for the current event.
 	static thread_local GParticleEvent current_generated_particles;

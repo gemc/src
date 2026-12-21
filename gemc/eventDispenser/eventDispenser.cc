@@ -7,10 +7,11 @@
 #include "eventDispenser_options.h"
 #include "eventDispenser.h"
 #include "gdynamicdigitizationConventions.h"
-#include <gemc/gparticle/gparticle_file_batch.h>
+#include <gemc/gparticle/gparticleConventions.h>
 
 // c++
 #include <cmath>
+#include <cctype>
 #include <fstream>
 #include <random>
 #include <sstream>
@@ -20,10 +21,83 @@
 #include "G4GeometryManager.hh"
 #include "G4UImanager.hh"
 #include "G4RunManager.hh"
+#include "G4Run.hh"
+#include "G4UIcommand.hh"
+#include "G4UIcommandTree.hh"
 
 using namespace std;
 
 namespace {
+int limitEvents(int requested, const std::shared_ptr<GRunContext>& context,
+                const std::shared_ptr<GLogger>& log) {
+	if (requested <= 0 || !context || !context->file_limit) { return requested; }
+	const auto available = context->file_limit();
+	if (!available) { return requested; }
+	const auto offset = context->event_offset.load();
+	if (*available == 0) {
+		log->error(gparticle::ERR_GPARTICLEFILEEXHAUSTED, "File-backed particle input is empty.");
+	}
+	const auto remaining = offset < *available ? *available - offset : 0;
+	if (static_cast<std::size_t>(requested) <= remaining) { return requested; }
+	log->warning("Requested %1 events, but only %2 file events remain. Processing %2 events.",
+	             requested, remaining);
+	return static_cast<int>(remaining);
+}
+
+// Geant4 macros and interactive sessions issue /run/beamOn directly. Delegate to the native
+// command so its parameter validation, optional per-event macro and run manager remain intact.
+class FileBeamOn final : public G4UIcommand {
+public:
+	FileBeamOn(G4UIcommand& command, std::shared_ptr<GRunContext> context,
+	           std::shared_ptr<GLogger> logger)
+		: G4UIcommand("/run/beamOn", command.GetMessenger(), command.ToBeBroadcasted()),
+		  original(command), run_context(std::move(context)), log(std::move(logger)) {
+		*GetStateList() = *command.GetStateList();
+		SetToBeFlushed(command.ToBeFlushed());
+		SetRange(command.GetRange().c_str());
+		for (std::size_t i = 0; i < command.GetGuidanceEntries(); ++i) {
+			SetGuidance(command.GetGuidanceLine(i).c_str());
+		}
+		for (std::size_t i = 0; i < command.GetParameterEntries(); ++i) {
+			SetParameter(new G4UIparameter(*command.GetParameter(i)));
+		}
+	}
+
+	G4int DoIt(const G4String& arguments) override {
+		std::istringstream stream(arguments);
+		int requested;
+		if (!(stream >> requested) || requested <= 0 ||
+		    (!stream.eof() && !std::isspace(stream.peek()))) {
+			return original.DoIt(arguments);
+		}
+		// The dispenser has already checked the whole weighted batch. Check direct UI calls here.
+		const int count = run_context->requested_events.load() ? requested :
+		                  limitEvents(requested, run_context, log);
+		// Preserve completed output when a macro asks for more after consuming the last event.
+		if (!count) { return 0; }
+		G4String adjusted = arguments;
+		if (count != requested) {
+			adjusted = std::to_string(count);
+			if (!stream.eof()) { adjusted += arguments.substr(stream.tellg()); }
+		}
+		const auto status = original.DoIt(adjusted);
+		if (status != 0) { return status; }
+		const auto* run = G4RunManager::GetRunManager()->GetCurrentRun();
+		const int completed = run ? run->GetNumberOfEvent() : 0;
+		if (completed != count) {
+			log->error(eventDispenser::ERR_BEAM_ON,
+			           "BeamOn stopped after %1 of %2 events. Cannot safely resume file input.", completed, count);
+		}
+		run_context->event_offset.fetch_add(static_cast<std::size_t>(count));
+		return 0;
+	}
+
+private:
+	G4UIcommand& original;
+	std::shared_ptr<GRunContext> run_context;
+	std::shared_ptr<GLogger> log;
+};
+
 void closeOpenGeometryBeforeBeamOn(const std::shared_ptr<GLogger>& log) {
 	auto* geometryManager = G4GeometryManager::GetInstanceIfExist();
 	if (!geometryManager || geometryManager->IsGeometryClosed()) { return; }
@@ -33,6 +107,20 @@ void closeOpenGeometryBeforeBeamOn(const std::shared_ptr<GLogger>& log) {
 }
 }
 
+std::shared_ptr<G4UIcommand> EventDispenser::guardFileCommands() {
+	if (!run_context || !run_context->file_limit) { return {}; }
+	auto* ui = G4UImanager::GetUIpointer();
+	auto* original = ui->GetTree()->FindPath("/run/beamOn");
+	if (!original) { log->error(eventDispenser::ERR_BEAM_ON, "Geant4 beamOn command is unavailable."); }
+	// The run messenger retains ownership of the original command.
+	ui->RemoveCommand(original);
+	return {new FileBeamOn(*original, run_context, log),
+	        [ui, original](G4UIcommand* command) {
+		        delete command;
+		        ui->AddNewCommand(original);
+	        }};
+}
+
 // Constructor summary:
 // - Reads configuration (number of events, run number, optional run-weight file).
 // - Builds runWeights/runEvents/listOfRuns when weights are provided.
@@ -40,15 +128,16 @@ void closeOpenGeometryBeforeBeamOn(const std::shared_ptr<GLogger>& log) {
 EventDispenser::EventDispenser(
 	const std::shared_ptr<GOptions>& gopt,
 	const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
-	std::shared_ptr<GAnalysisAccumulator> analyzer, std::shared_ptr<std::atomic<int>> run_context,
-	std::shared_ptr<GParticleFileBatch> particle_file_batch)
+	std::shared_ptr<GAnalysisAccumulator> analyzer, std::shared_ptr<GRunContext> context)
 	: GBase(gopt, EVENTDISPENSER_LOGGER), gDigitizationMap(gdynamicDigitizationMap),
-	  analysisAccumulator(std::move(analyzer)), conditions_run(std::move(run_context)),
-	  file_batch(std::move(particle_file_batch)) {
+	  analysisAccumulator(std::move(analyzer)), run_context(std::move(context)) {
 	// Retrieve configuration parameters from GOptions.
 	const auto filename = gopt->getOptionalScalarString("run_weights");
 	userRunno        = gopt->getRequiredScalarInt("run");
 	neventsToProcess = gopt->getRequiredScalarInt("n");
+	if (!gopt->doesOptionExist("geant4_macro") || !gopt->getOptionalScalarString("geant4_macro")) {
+		neventsToProcess = limitEvents(neventsToProcess, run_context, log);
+	}
 
 	// Detect offscreen mode once at construction so processEvents() needs no vis headers.
 	// g4view is only defined when g4display options are included (e.g. in the full gemc app).
@@ -113,8 +202,11 @@ EventDispenser::EventDispenser(
 			}
 
 			// Distribute the total number of events among runs according to their weights.
-			const auto seed = gopt->doesOptionExist("seed") ? gopt->getOptionalScalarInt("seed") : std::nullopt;
-			distributeEvents(neventsToProcess, seed);
+			if (run_context) { allocation_seed = run_context->job_seed; }
+			if (!allocation_seed && gopt->doesOptionExist("seed")) {
+				allocation_seed = gopt->getOptionalScalarInt("seed");
+			}
+			distributeEvents(neventsToProcess, allocation_seed);
 		}
 		in.close();
 
@@ -133,6 +225,7 @@ EventDispenser::EventDispenser(
 // setNumberOfEvents summary:
 // - Clears any existing distribution and assigns all events to the user-selected run number.
 void EventDispenser::setNumberOfEvents(int nevents_to_process) {
+	runWeights.clear();
 	runEvents.clear();
 	runEvents[userRunno] = nevents_to_process;
 	configuredRunsPrepared = false;
@@ -244,7 +337,7 @@ void EventDispenser::loadRunConditions(int runNumber) {
 void EventDispenser::prepareRun(int runNumber) {
 	prepareConfiguredRuns();
 	loadRunConditions(runNumber);
-	if (conditions_run) { conditions_run->store(runNumber); }
+	if (run_context) { run_context->conditions_run.store(runNumber); }
 
 	if (analysisAccumulator != nullptr) { analysisAccumulator->setCurrentRunNumber(runNumber); }
 	// Tag the next G4Run with this run number. Guarded because standalone/unit-test
@@ -260,14 +353,24 @@ void EventDispenser::prepareRun(int runNumber) {
 // - For each run, loads run-dependent constants/TT via digitization routines (if run changed).
 // - Dispatches the events to Geant4 via \c /run/beamOn.
 int EventDispenser::processEvents() {
+	// Recheck after earlier GUI or interactive runs. Reallocate a shortened weighted batch.
+	const int planned = getTotalNumberOfEvents();
+	const int total = limitEvents(planned, run_context, log);
+	if (total != planned) {
+		if (total == 0) { return 0; }
+		if (runWeights.empty()) {
+			runEvents[userRunno] = total;
+		} else {
+			for (auto& entry : runEvents) { entry.second = 0; }
+			distributeEvents(total, allocation_seed);
+		}
+	}
 	prepareConfiguredRuns();
 	// Get the Geant4 UI manager pointer used to apply macro commands.
 	G4UImanager* g4uim = G4UImanager::GetUIpointer();
 
-	std::size_t file_offset = 0;
-	if (file_batch) {
-		const auto total = getTotalNumberOfEvents();
-		file_batch->requested_events.store(total > 0 ? static_cast<std::size_t>(total) : 0);
+	if (run_context) {
+		run_context->requested_events.store(total > 0 ? static_cast<std::size_t>(total) : 0);
 	}
 
 	// Iterate over each run in the run events map.
@@ -277,7 +380,6 @@ int EventDispenser::processEvents() {
 		if (nevents <= 0) { continue; }
 
 		prepareRun(runNumber);
-		if (file_batch) { file_batch->offset.store(file_offset); }
 		log->info(1, "Starting run %1 with %2 events.", runNumber, nevents);
 
 		// Dispatch all events for this run in a single call.
@@ -285,8 +387,11 @@ int EventDispenser::processEvents() {
 		log->info(1, "Processing %1 events in one go", nevents);
 		// Record the moment the first BeamOn is issued so a timing summary can be produced later.
 		if (!beamOnTime.has_value()) { beamOnTime = std::chrono::steady_clock::now(); }
-		g4uim->ApplyCommand("/run/beamOn " + to_string(nevents));
-		file_offset += static_cast<std::size_t>(nevents);
+		const auto status = g4uim->ApplyCommand("/run/beamOn " + to_string(nevents));
+		if (status != 0) {
+			log->error(eventDispenser::ERR_BEAM_ON, "BeamOn failed for run %1 (command status %2).",
+			           runNumber, status);
+		}
 		// Take the screenshot after BeamOn returns. At this point G4VisManager::EndOfRun()
 		// has already joined the vis subthread (ARM64 offset 0xa35f8: bl thread::join), so
 		// DrawEvent calls are finished — no concurrent scene-graph writes. The transient store
@@ -301,9 +406,8 @@ int EventDispenser::processEvents() {
 		log->info(1, "Run %1 done with %2 events", runNumber, nevents);
 	}
 
-	if (file_batch) {
-		file_batch->offset.store(0);
-		file_batch->requested_events.store(0);
+	if (run_context) {
+		run_context->requested_events.store(0);
 	}
 	return 1;
 }

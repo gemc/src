@@ -15,6 +15,10 @@ catalog_configuration.set_quoted('GEMC_CATALOG_BUILD_DIRECTORY', meson.project_b
 catalog_configuration.set_quoted('GEMC_CATALOG_SOURCE_DIRECTORY', meson.project_source_root() / 'translations')
 configure_file(output: 'gloggingConfig.h', configuration: catalog_configuration)
 
+geant4_configuration = configuration_data()
+geant4_configuration.set_quoted('GEMC_GEANT4_VERSION', geant4_config_version)
+configure_file(output: 'geant4Version.h', configuration: geant4_configuration)
+
 run_command('version.py', check : true)
 example_source = files('examples/define_options.cc')
 optional_scalar_source = files('examples/optional_scalar.cc')

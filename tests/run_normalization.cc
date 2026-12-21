@@ -1,5 +1,6 @@
 #include "gemc_options.h"
 #include <gemc/actions/run/gRunAction.h>
+#include <gemc/gbase/gRunContext.h>
 #include <gemc/gtouchable/gtouchable.h>
 #include <gemc/gphysics/gphysics.h>
 #include "G4RunManager.hh"
@@ -26,9 +27,9 @@ int main(int argc, char* argv[]) {
 	auto routines = std::make_shared<gdynamicdigitization::dRoutinesMap>();
 	(*routines)["fixed"] = std::make_shared<FixedRunDigitizer>(options);
 	(*routines)["fixed"]->set_loggers(options);
-	auto conditions = options->getSwitch("fixed_conditions")
-		? std::make_shared<std::atomic<int>>(options->getRequiredScalarInt("run")) : nullptr;
-	GRunAction action(options, routines, nullptr, nullptr, conditions);
+	auto context = options->getSwitch("fixed_conditions")
+		? std::make_shared<GRunContext>(options->getRequiredScalarInt("run")) : nullptr;
+	GRunAction action(options, routines, nullptr, nullptr, context);
 	G4UserRunAction* callbacks = &action;
 	auto touchable = GTouchable::create(options);
 	GHit hit(touchable);

@@ -47,7 +47,7 @@ def main():
                 return result.stdout
             return re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
 
-        baseline = version("en", "-vi")
+        baseline = version("en", "-vv")
         # Values are taken from the English banner; colors and labels may change, payloads must not.
         pairs = {}
         for label in ("Called from", "Install", "Released on", "Plugin path", "GEMC Reference",
@@ -58,8 +58,10 @@ def main():
         name, release = line.strip().split("  version: ", 1)
         for flag in ("-v", "--v", "-version", "--version"):
             assert version("it", flag, raw=True) == release + "\n", flag
-        for flag in ("--vi", "-version-info", "--version-info"):
+        for flag in ("--vv", "-version-verbose", "--version-verbose"):
             assert version("en", flag) == baseline, flag
+        geant4 = next(line for line in baseline.splitlines() if line.startswith(" Geant4  version: "))
+        assert re.fullmatch(r" Geant4  version: \d+\.\d+\S*", geant4), geant4
         pairs[" %1  version: %2"] = (name, release)
 
         def check_banner(output, language, include_plugin=True):
@@ -73,12 +75,12 @@ def main():
                 assert expected in output.splitlines(), (language, template, output)
 
         for language in manifest["languages"]:
-            check_banner(version(language, "-vi"), language)
-            check_banner(version("en", "-vi", "-language=" + language), language)
-            check_banner(version("en", "-language=" + language, "--version-info"), language)
-        check_banner(version("en", "-vi", "-language=it_IT.UTF-8"), "it")
-        assert version("it", "-vi", "-language=en") == baseline
-        assert version("it", "-vi", "-language=zz") == baseline
+            check_banner(version(language, "-vv"), language)
+            check_banner(version("en", "-vv", "-language=" + language), language)
+            check_banner(version("en", "-language=" + language, "--version-verbose"), language)
+        check_banner(version("en", "-vv", "-language=it_IT.UTF-8"), "it")
+        assert version("it", "-vv", "-language=en") == baseline
+        assert version("it", "-vv", "-language=zz") == baseline
 
         for language in manifest["languages"]:
             path = directory / (language + ".yaml")

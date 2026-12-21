@@ -17,8 +17,8 @@ GRunAction::GRunAction(std::shared_ptr<GOptions> gopt,
                        std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
                        std::shared_ptr<GAnalysisAccumulator> analyzer,
                        std::shared_ptr<GSROFactory> sro,
-                       std::shared_ptr<const std::atomic<int>> run_context) : GBase(gopt, GRUNACTION_LOGGER),
-	conditions_run(std::move(run_context)),
+                       std::shared_ptr<const GRunContext> context) : GBase(gopt, GRUNACTION_LOGGER),
+	run_context(std::move(context)),
 	goptions(std::move(gopt)),
 	digitization_routines_map(std::move(digi_map)),
 	analysis_accumulator(std::move(analyzer)),
@@ -70,7 +70,7 @@ G4Run *GRunAction::GenerateRun() {
 void GRunAction::BeginOfRunAction(const G4Run *aRun) {
 	const auto thread_id = G4Threading::G4GetThreadId();
 	const auto run = aRun->GetRunID();
-	conditions_run_number = conditions_run ? conditions_run->load() : run;
+	conditions_run_number = run_context ? run_context->conditions_run.load() : run;
 
 	auto run_header = std::make_unique<GRunHeader>(goptions, conditions_run_number, thread_id);
 	run_data = std::make_unique<GRunDataCollection>(goptions, std::move(run_header));

@@ -4,6 +4,7 @@
 
 // gemc
 #include <gemc/glogging/glogger.h>
+#include <gemc/gparticle/gparticle_reader.h>
 
 // qt
 #include <QLabel>
@@ -59,8 +60,9 @@ PmakerView::PmakerView(std::shared_ptr<std::vector<GparticlePtr>> particles,
 			insertParticleTab(tabWidget, gp);
 	}
 
-	// When no particles are defined, start with one default tab so the UI is not empty.
-	if (!sharedParticles_ || sharedParticles_->empty())
+	// Opening the editor must leave file-only input intact. The + tab can still add an inline particle.
+	if ((!sharedParticles_ || sharedParticles_->empty()) &&
+	    gparticle::getGParticleSourceDefinitions(gopts).empty())
 		addDefaultParticleTab();
 
 	// Show the first particle tab, not the '+' sentinel.

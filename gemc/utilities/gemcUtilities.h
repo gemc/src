@@ -199,8 +199,9 @@ void define_new_gemc_units();
  *
  * \param gopts Runtime options provider. Keys used: `randomEngine`, `seed`.
  * \param log Logger used to report the chosen engine and seed, or errors.
+ * \return Effective seed for replay and independent run allocation.
  */
-void start_random_engine(const std::shared_ptr<GOptions>& gopts, const std::shared_ptr<GLogger>& log);
+int start_random_engine(const std::shared_ptr<GOptions>& gopts, const std::shared_ptr<GLogger>& log);
 
 /** @} */ // end of group gemc_utilities_module
 

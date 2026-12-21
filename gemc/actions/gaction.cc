@@ -13,17 +13,16 @@
 GAction::GAction(std::shared_ptr<GOptions>                           gopts,
 				 std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
 				 std::shared_ptr<GAnalysisAccumulator>                analyzer,
-	                 std::shared_ptr<const std::atomic<int>> run_context,
-	                 std::shared_ptr<const GParticleFileBatch> batch) :
+	                 std::shared_ptr<const GRunContext> context) :
 	GBase(gopts, GACTION_LOGGER),
 	goptions(std::move(gopts)),
 	digitization_routines_map(std::move(digi_map)),
 	analysis_accumulator(std::move(analyzer)),
-	conditions_run(std::move(run_context)),
-	file_batch(std::move(batch)),
+	run_context(std::move(context)),
 	sro_factory(GSROFactory::from_options(goptions)),
 	sharedParticles_(std::make_shared<std::vector<GparticlePtr>>(
-	    gparticle::getGParticlesFromOption(goptions, log))) {
+	    gparticle::getGParticlesFromOption(goptions, log))),
+	file_input(gparticle::loadInput(goptions, log)) {
 
 	log->debug(CONSTRUCTOR, "%1", FUNCTION_NAME);
 
@@ -37,7 +36,7 @@ void GAction::BuildForMaster() const {
 	log->debug(NORMAL, "%1", FUNCTION_NAME);
 
 	SetUserAction(new GRunAction(goptions, digitization_routines_map, analysis_accumulator,
-	                            sro_factory, conditions_run));
+	                            sro_factory, run_context));
 }
 
 // Register the worker-thread actions.
@@ -49,12 +48,12 @@ void GAction::Build() const {
 	log->debug(NORMAL, "%1thread id: %2", FUNCTION_NAME, std::to_string(thread_id));
 
 	// Primary generation is event-scoped and therefore worker-owned.
-	SetUserAction(new GPrimaryGeneratorAction(goptions, sharedParticles_, file_batch));
+	SetUserAction(new GPrimaryGeneratorAction(goptions, sharedParticles_, run_context, file_input));
 
 	// The run action is shared conceptually across the worker-thread lifecycle and
 	// is passed to the event action so event processing can access run services.
 	auto* run_action = new GRunAction(goptions, digitization_routines_map, analysis_accumulator,
-	                                  sro_factory, conditions_run);
+	                                  sro_factory, run_context);
 	SetUserAction(run_action);
 
 	std::shared_ptr<GTrackProvenance> track_provenance;

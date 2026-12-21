@@ -18,7 +18,7 @@
 #include "gstreamer.h"
 #include "gsystem_options.h"
 #include "gfield_options.h"
-#include "gparticle_file_batch.h"
+#include <gemc/gbase/gRunContext.h>
 
 // c++
 #include <chrono>
@@ -47,8 +47,6 @@ int main(int argc, char* argv[]) {
 
 	// The Analyzer is a GUI-only service. Batch mode keeps a null pointer and allocates no analysis state.
 	auto analysisAccumulator = makeAnalysisAccumulator(gui);
-	auto conditionsRun = std::make_shared<std::atomic<int>>(gopts->getRequiredScalarInt("run"));
-	auto fileBatch = std::make_shared<GParticleFileBatch>();
 
 	// createQtApplication returns a QApplication if gui is true
 	// otherwise, it returns a QCoreApplication and sets the Geant4 CoutDestination to a GBatch_Session
@@ -59,7 +57,8 @@ int main(int argc, char* argv[]) {
 
 
 	// random engine set by options
-	gemc::start_random_engine(gopts, log);
+	const int seed = gemc::start_random_engine(gopts, log);
+	auto runContext = std::make_shared<GRunContext>(gopts->getRequiredScalarInt("run"), seed);
 
 	// GUI runs are interactive and short-lived; use the serial run manager to avoid repeatedly
 	// starting task workers from the Qt event loop on each Run button click.
@@ -87,8 +86,14 @@ int main(int argc, char* argv[]) {
 	runManager->SetUserInitialization(gphysics->getPhysList());
 
 	// instantiate GActionInitialization and initialize the geant4 kernel
-	runManager->SetUserInitialization(
-		new GAction(gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun, fileBatch));
+	auto* actions = new GAction(gopts, gdetector->get_digitization_routines_map(), analysisAccumulator,
+	                            runContext);
+	runManager->SetUserInitialization(actions);
+	if (const auto count = actions->fileEventCount()) {
+		runContext->file_limit = [count, particles = actions->getSharedParticles()] {
+			return particles->empty() ? count : std::nullopt;
+		};
+	}
 
 	// sets verbosity commands
 	auto verbosities = gemc::verbosity_commands(gopts, log);
@@ -113,8 +118,9 @@ int main(int argc, char* argv[]) {
 	visManager->Initialize();
 
 	auto geventDispenser = std::make_shared<EventDispenser>(
-		gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun, fileBatch);
+		gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, runContext);
 
+	auto fileCommands = geventDispenser->guardFileCommands();
 	auto app_result = EXIT_SUCCESS;
 	auto execute_startup_macro = [&] {
 		if (!geant4_macro) { return; }
@@ -141,6 +147,7 @@ int main(int argc, char* argv[]) {
 		spash_screen->finish(&gemcGui);
 		app_result = QApplication::exec();
 
+		fileCommands.reset();
 		preloaded_gstreamer_map.reset();
 		runManager.reset();
 		delete uiQtSession;
@@ -180,6 +187,7 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
+	fileCommands.reset();
 	geventDispenser.reset();
 	preloaded_gstreamer_map.reset();
 	runManager.reset();

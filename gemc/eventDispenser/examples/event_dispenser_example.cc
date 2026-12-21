@@ -46,9 +46,23 @@
 #include "eventDispenser_options.h"
 #include "goptions.h"
 
+#include "G4UIcmdWithAnInteger.hh"
+#include "G4UImessenger.hh"
+
 #include <map>
 #include <stdexcept>
 #include <string>
+
+// This example has no transport kernel. Record the real UI dispatches instead.
+class BeamProbe final : public G4UImessenger {
+public:
+	G4UIcmdWithAnInteger command{"/run/beamOn", this};
+	std::vector<int> counts;
+
+	void SetNewValue(G4UIcommand*, G4String value) override {
+		counts.push_back(command.GetNewIntValue(value.c_str()));
+	}
+};
 
 const std::string plugin_name = "test_gdynamic_plugin";
 
@@ -88,11 +102,15 @@ int main(int argc, char *argv[]) {
 	// Retrieve the run-to-event allocation computed during construction.
 	// This can be used by applications to report expected run statistics or validate configuration.
 	std::map<int, int> runEvents = eventDisp.getRunEvents();
-	(void)runEvents; // suppress unused-variable warnings in minimal builds
+	std::vector<int> expected;
+	for (const auto& entry : runEvents) {
+		if (entry.second > 0) { expected.push_back(entry.second); }
+	}
+	BeamProbe probe;
 
 	// Execute the processing loop: per-run initialization + event dispatch.
 	eventDisp.processEvents();
-	if (!eventDisp.beamOnIssued()) return EXIT_FAILURE;
+	if (probe.counts != expected || eventDisp.beamOnIssued() != !expected.empty()) { return EXIT_FAILURE; }
 
 	return EXIT_SUCCESS;
 }

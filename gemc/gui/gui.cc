@@ -145,7 +145,7 @@ GemcGUI::GemcGUI(std::shared_ptr<GOptions>             gopts,
 
 void GemcGUI::updateGui() {
 	// The translated label may reorder words and parameters; never parse it as simulation state.
-	displayedEventCount += nEvents->text().toULongLong();
+	displayedEventCount += eventDispenser->getTotalNumberOfEvents();
 	eventNumberLabel->setText(tr("Event Number: %1").arg(displayedEventCount));
 }
 

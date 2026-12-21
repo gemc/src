@@ -50,7 +50,7 @@ GOptions defineOptions() {
 	help += "Weights must be finite and non-negative, with a positive sum. Invalid or incomplete pairs\n";
 	help += "and empty files fail at startup, including with -n=0. All listed runs have their detector\n";
 	help += "conditions checked before events start, even when allocated zero events.\n";
-	help += "An explicit -seed reproduces the allocation with the same executable and inputs.\n";
+	help += "Use -seed with the logged seed to repeat the allocation with the same executable and inputs.\n";
 
 	goptions.defineOption(
 		GVariable("run_weights", std::nullopt, "File with run number and weights"),

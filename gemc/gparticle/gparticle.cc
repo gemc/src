@@ -201,6 +201,29 @@ G4ThreeVector Gparticle::calculateVertex() const {
 }
 
 
+// Sample uniformly in cos(theta) using one random draw, even for tiny cones.
+double Gparticle::sampleCosineTheta(double center, double delta) const {
+	if (delta <= 0) { return center; }
+
+	const double lower = std::max((center - delta) / CLHEP::rad, 0.0);
+	const double upper = std::min((center + delta) / CLHEP::rad, CLHEP::pi);
+	if (!(lower < upper)) {
+		log->error(gparticle::ERR_GPARTICLEWRONGTHETAMODEL,
+		           "Cosine theta interval does not overlap [0, 180] deg for particle <%1>.", name);
+	}
+
+	// sin²(angle/2) is affine in cos(angle). Measure from the nearer pole to retain
+	// precision for narrow forward and backward cones.
+	const bool from_backward = lower > CLHEP::halfpi;
+	const double first_angle = from_backward ? CLHEP::pi - upper : lower;
+	const double last_angle  = from_backward ? CLHEP::pi - lower : upper;
+	const double first_sine  = std::sin(first_angle / 2);
+	const double last_sine   = std::sin(last_angle / 2);
+	const double sine_squared = std::lerp(first_sine * first_sine, last_sine * last_sine, G4UniformRand());
+	const double angle = 2 * std::asin(std::sqrt(sine_squared));
+	return (from_backward ? CLHEP::pi - angle : angle) * CLHEP::rad;
+}
+
 double Gparticle::randomizeNumberFromSigmaWithModel(double center, double delta, gutilities::randomModel model) const {
 	switch (model) {
 		case gutilities::uniform:
@@ -211,27 +234,8 @@ double Gparticle::randomizeNumberFromSigmaWithModel(double center, double delta,
 			// Gaussian with mean=center and sigma=delta.
 			return G4RandGauss::shoot(center, delta);
 
-		case gutilities::cosine: {
-			if (delta <= 0) { return center; }
-
-			const double lower = std::max((center - delta) / CLHEP::rad, 0.0);
-			const double upper = std::min((center + delta) / CLHEP::rad, CLHEP::pi);
-			if (!(lower < upper)) {
-				log->error(gparticle::ERR_GPARTICLEWRONGTHETAMODEL,
-				           "Cosine theta interval does not overlap [0, 180] deg for particle <%1>.", name);
-			}
-
-			// sin²(angle/2) is affine in cos(angle). Measure from the nearer pole to retain
-			// precision for narrow forward and backward cones.
-			const bool from_backward = lower > CLHEP::halfpi;
-			const double first_angle = from_backward ? CLHEP::pi - upper : lower;
-			const double last_angle  = from_backward ? CLHEP::pi - lower : upper;
-			const double first_sine  = std::sin(first_angle / 2);
-			const double last_sine   = std::sin(last_angle / 2);
-			const double sine_squared = std::lerp(first_sine * first_sine, last_sine * last_sine, G4UniformRand());
-			const double angle = 2 * std::asin(std::sqrt(sine_squared));
-			return (from_backward ? CLHEP::pi - angle : angle) * CLHEP::rad;
-		}
+		case gutilities::cosine:
+			return sampleCosineTheta(center, delta);
 
 		default:
 			// Unknown model: no randomization.

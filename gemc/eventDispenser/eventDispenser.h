@@ -1,18 +1,18 @@
 #pragma once
 
 #include <gemc/gbase/gbase.h>
+#include <gemc/gbase/gRunContext.h>
 #include <gemc/ganalysis/gAnalysisAccumulator.h>
 #include <gemc/gdynamicDigitization/gdynamicdigitization.h>
 
 #include <chrono>
-#include <atomic>
 #include <map>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <vector>
 
-struct GParticleFileBatch;
+class G4UIcommand;
 
 /**
  * \file eventDispenser.h
@@ -52,14 +52,12 @@ public:
 	 * \param gdynamicDigitizationMap Map of dynamic digitization routines used to load run-dependent
 	 *        constants and translation tables.
 	 * \param analysisAccumulator GUI-only Analyzer service; null in batch mode.
-	 * \param conditions_run Shared run number updated before dispatching events or a startup macro.
-	 * \param file_batch File event range updated before dispatching each batch.
+	 * \param run_context Shared run and batch information published before transport.
 	 */
 	EventDispenser(const std::shared_ptr<GOptions>&                                 gopt,
 	               const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
 	               std::shared_ptr<GAnalysisAccumulator> analysisAccumulator = nullptr,
-	               std::shared_ptr<std::atomic<int>> conditions_run = nullptr,
-	               std::shared_ptr<GParticleFileBatch> file_batch = nullptr);
+	               std::shared_ptr<GRunContext> run_context = nullptr);
 
 private:
 	/**
@@ -69,6 +67,7 @@ private:
 
 	/// Total number of events requested by the user (option \c -n).
 	int neventsToProcess;
+	std::optional<int> allocation_seed;
 
 	/// Run number requested by the user (option \c -run) when not using a run-weight file.
 	int userRunno;
@@ -119,7 +118,7 @@ private:
 	 * \ref getRunEvents "getRunEvents()".
 	 *
 	 * \param nevents_to_process Total number of events that need to be distributed.
-	 * \param seed Explicit job seed, or an empty value to seed from system entropy.
+	 * \param seed Effective job seed. Standalone dispensers may use system entropy.
 	 */
 	void distributeEvents(int nevents_to_process, std::optional<int> seed);
 
@@ -147,8 +146,7 @@ private:
 
 	/** \brief GUI-only service that communicates the simulation run number to worker shards. */
 	std::shared_ptr<GAnalysisAccumulator> analysisAccumulator;
-	std::shared_ptr<std::atomic<int>> conditions_run;
-	std::shared_ptr<GParticleFileBatch> file_batch;
+	std::shared_ptr<GRunContext> run_context;
 
 public:
 	/**
@@ -180,9 +178,7 @@ public:
 	 * \brief Computes the total number of events across all runs.
 	 *
 	 * \details
-	 * This is the sum of all values in runEvents. In a correctly initialized object, it should
-	 * match the user-requested event count (option \c -n), except for edge cases where the distribution
-	 * inputs are inconsistent.
+	 * This is the sum of all values in runEvents after limiting file-only requests to available input.
 	 *
 	 * \return The total number of events assigned across all runs.
 	 */
@@ -217,6 +213,9 @@ public:
 	 * \return Status code (non-zero indicates success in the current implementation).
 	 */
 	int processEvents();
+
+	/// Keep this guard alive during UI and macro execution, and release it before the run manager.
+	[[nodiscard]] std::shared_ptr<G4UIcommand> guardFileCommands();
 
 	/**
 	 * \brief Load detector conditions and set the run context before an externally issued beamOn.

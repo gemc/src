@@ -13,6 +13,7 @@ LD += {
     'name' : sub_dir_name,
     'headers' : files(
         'gbase.h',
+        'gRunContext.h',
     ),
     'dependencies' : [yaml_cpp_dep, clhep_deps, geant4_core_deps],
     'internal_dependencies' : internal_deps,

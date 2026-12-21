@@ -70,7 +70,7 @@ def main():
         write_catalog(catalogs, messages={**MESSAGES, " %1  version: %2": " VERSION TEST %2: %1"})
         version = run("-v", "-language=it").stdout
         assert re.fullmatch(r"\S+\n", version), version
-        banner = run("-vi", "-language=it")
+        banner = run("-vv", "-language=it")
         plain = re.sub(r"\x1b\[[0-9;]*m", "", banner.stdout)
         assert f" VERSION TEST {version.strip()}: test_glogger_translation" in plain.splitlines(), plain
         quiet = run("-language=it")

@@ -5,6 +5,7 @@
 
 // gemc
 #include <gemc/gbase/gbase.h>
+#include <gemc/gbase/gRunContext.h>
 #include <gemc/ganalysis/gAnalysisAccumulator.h>
 #include <gemc/gdynamicDigitization/gdynamicdigitization.h>
 #include <gemc/gstreamer/gstreamer.h>
@@ -100,14 +101,12 @@ public:
 	 * \param gopts Shared configuration object used by all actions constructed by this initializer.
 	 * \param digi_map Shared map associating collection names with digitization routines.
 	 * \param analysis_accumulator GUI-only Analyzer service; null in batch mode.
-	 * \param conditions_run Shared conditions run published by EventDispenser before transport.
-	 * \param file_batch File event range published by EventDispenser before transport.
+	 * \param run_context Shared run and batch information published before transport.
 	 */
 	explicit GAction(std::shared_ptr<GOptions> gopts,
 	                 std::shared_ptr<gdynamicdigitization::dRoutinesMap> digi_map,
 	                 std::shared_ptr<GAnalysisAccumulator> analysis_accumulator = nullptr,
-	                 std::shared_ptr<const std::atomic<int>> conditions_run = nullptr,
-	                 std::shared_ptr<const GParticleFileBatch> file_batch = nullptr);
+	                 std::shared_ptr<const GRunContext> run_context = nullptr);
 
 	~GAction() override = default;
 
@@ -168,9 +167,8 @@ private:
 	 */
 	std::shared_ptr<GAnalysisAccumulator> analysis_accumulator;
 
-	/// Current simulation conditions run, supplied by the event dispenser before each batch.
-	std::shared_ptr<const std::atomic<int>> conditions_run;
-	std::shared_ptr<const GParticleFileBatch> file_batch;
+	/// Run and batch information shared with master and worker actions.
+	std::shared_ptr<const GRunContext> run_context;
 
 	/// Optional shared crate output; loaded before workers and retained through all action lifetimes.
 	std::shared_ptr<GSROFactory> sro_factory;
@@ -183,8 +181,15 @@ private:
 	 * visible to the generator without any extra synchronization step.
 	 */
 	std::shared_ptr<std::vector<GparticlePtr>> sharedParticles_;
+	std::shared_ptr<const GParticleInput> file_input;
 
 public:
-	/** \brief Returns the shared particle list so the pmaker GUI can wire its tabs to the same objects. */
+	/// Number of input events, including events with no propagated particles.
+	std::optional<std::size_t> fileEventCount() const {
+		if (!file_input) { return std::nullopt; }
+		return file_input->records.size();
+	}
+
+	/// The GUI and generators share the editable inline list.
 	std::shared_ptr<std::vector<GparticlePtr>> getSharedParticles() const { return sharedParticles_; }
 };
