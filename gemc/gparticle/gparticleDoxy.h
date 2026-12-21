@@ -84,6 +84,7 @@
  * - \c uniform: flat sampling inside the center-plus-or-minus-delta interval.
  * - \c gaussian: delta is one standard deviation and does not impose a hard boundary.
  * - \c cosine: theta is sampled uniformly in \f$\cos(\theta)\f$ inside the requested interval.
+ *   Positive-width intervals are clipped to the physical range from 0 to 180 degrees.
  * - \c sphere: vertex offsets are sampled inside a sphere whose radius is derived from \c delta_v.
  *
  * \image html gparticle-randomization-models.svg "Momentum, angle, and vertex sampling models" width=900px
@@ -109,6 +110,10 @@
  *
  * For Lund files, rows with \c type == 1 are propagated in Geant4. All parsed
  * rows are preserved in the record view.
+ * A weighted batch job consumes successive file events across conditions runs.
+ * Each run's output retains its local event IDs. A file-only job fails when it
+ * requests more events than the combined file input supplies. If inline particles
+ * are also configured, they continue to generate after the file input ends.
  *
  * @section gparticle_output_banks Generated-particle output banks
  *

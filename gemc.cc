@@ -18,6 +18,7 @@
 #include "gstreamer.h"
 #include "gsystem_options.h"
 #include "gfield_options.h"
+#include "gparticle_file_batch.h"
 
 // c++
 #include <chrono>
@@ -47,6 +48,7 @@ int main(int argc, char* argv[]) {
 	// The Analyzer is a GUI-only service. Batch mode keeps a null pointer and allocates no analysis state.
 	auto analysisAccumulator = makeAnalysisAccumulator(gui);
 	auto conditionsRun = std::make_shared<std::atomic<int>>(gopts->getRequiredScalarInt("run"));
+	auto fileBatch = std::make_shared<GParticleFileBatch>();
 
 	// createQtApplication returns a QApplication if gui is true
 	// otherwise, it returns a QCoreApplication and sets the Geant4 CoutDestination to a GBatch_Session
@@ -86,7 +88,7 @@ int main(int argc, char* argv[]) {
 
 	// instantiate GActionInitialization and initialize the geant4 kernel
 	runManager->SetUserInitialization(
-		new GAction(gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun));
+		new GAction(gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun, fileBatch));
 
 	// sets verbosity commands
 	auto verbosities = gemc::verbosity_commands(gopts, log);
@@ -111,7 +113,7 @@ int main(int argc, char* argv[]) {
 	visManager->Initialize();
 
 	auto geventDispenser = std::make_shared<EventDispenser>(
-		gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun);
+		gopts, gdetector->get_digitization_routines_map(), analysisAccumulator, conditionsRun, fileBatch);
 
 	auto app_result = EXIT_SUCCESS;
 	auto execute_startup_macro = [&] {

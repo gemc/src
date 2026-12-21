@@ -373,6 +373,9 @@ messages:
   "Closing sqlite database >%1<": "Closing sqlite database >%1<"
   # gemc/gtouchable/gtouchable.h
   "Copy-with-time-index%1 %2": "Copy-with-time-index%1 %2"
+  # gemc/gparticle/gparticle.cc
+  ? "Cosine theta interval does not overlap [0, 180] deg for particle <%1>."
+  : "Cosine theta interval does not overlap [0, 180] deg for particle <%1>."
   # gemc/gparticle/gparticle_reader.cc
   "Could not create gparticle reader for format <%1>": "Could not create gparticle reader for format <%1>"
   # gemc/gparticle/readers/gparticle_lund_reader.cc
@@ -486,6 +489,11 @@ messages:
   : "File %1 not found, but this is ok because the system annotation is 'mats_only'"
   # gemc/gsystem/gsystemFactories/text/systemTextFactory.cc
   "File %1 not found.": "File %1 not found."
+  # gemc/actions/generator/gPrimaryGeneratorAction.cc
+  ? "File-backed particle input exhausted: %1 available events, %2 requested, first unavailable event index \
+    %1 (zero-based)."
+  : "File-backed particle input exhausted: %1 available events, %2 requested, first unavailable event index \
+    %1 (zero-based)."
   # gemc/gstreamer/factories/ROOT/gRootTree.cc
   ? "Filling header tree for local event n. %1 threadID %2"
   : "Filling header tree for local event n. %1 threadID %2"

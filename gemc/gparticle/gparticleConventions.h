@@ -48,6 +48,9 @@ inline constexpr int ERR_GPARTICLEFILEOPEN = 905;
 /** \brief Particle input file contained malformed or unsupported data. */
 inline constexpr int ERR_GPARTICLEFILEFORMAT = 906;
 
+/** \brief A file-only generator was asked for more events than its input supplies. */
+inline constexpr int ERR_GPARTICLEFILEEXHAUSTED = 907;
+
 /** @} */
 
 } // namespace gparticle

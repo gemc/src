@@ -7,6 +7,7 @@
 #include "eventDispenser_options.h"
 #include "eventDispenser.h"
 #include "gdynamicdigitizationConventions.h"
+#include <gemc/gparticle/gparticle_file_batch.h>
 
 // c++
 #include <cmath>
@@ -39,9 +40,11 @@ void closeOpenGeometryBeforeBeamOn(const std::shared_ptr<GLogger>& log) {
 EventDispenser::EventDispenser(
 	const std::shared_ptr<GOptions>& gopt,
 	const std::shared_ptr<const gdynamicdigitization::dRoutinesMap>& gdynamicDigitizationMap,
-	std::shared_ptr<GAnalysisAccumulator> analyzer, std::shared_ptr<std::atomic<int>> run_context)
+	std::shared_ptr<GAnalysisAccumulator> analyzer, std::shared_ptr<std::atomic<int>> run_context,
+	std::shared_ptr<GParticleFileBatch> particle_file_batch)
 	: GBase(gopt, EVENTDISPENSER_LOGGER), gDigitizationMap(gdynamicDigitizationMap),
-	  analysisAccumulator(std::move(analyzer)), conditions_run(std::move(run_context)) {
+	  analysisAccumulator(std::move(analyzer)), conditions_run(std::move(run_context)),
+	  file_batch(std::move(particle_file_batch)) {
 	// Retrieve configuration parameters from GOptions.
 	const auto filename = gopt->getOptionalScalarString("run_weights");
 	userRunno        = gopt->getRequiredScalarInt("run");
@@ -110,7 +113,8 @@ EventDispenser::EventDispenser(
 			}
 
 			// Distribute the total number of events among runs according to their weights.
-			distributeEvents(neventsToProcess);
+			const auto seed = gopt->doesOptionExist("seed") ? gopt->getOptionalScalarInt("seed") : std::nullopt;
+			distributeEvents(neventsToProcess, seed);
 		}
 		in.close();
 
@@ -142,10 +146,9 @@ void EventDispenser::resetRunContext() {
 
 // distributeEvents summary:
 // - Performs stochastic sampling to convert runWeights into integer runEvents counts.
-void EventDispenser::distributeEvents(int nevents_to_process) {
-	// Set up a random number generator drawing from U[0, 1].
-	random_device               randomDevice;
-	mt19937                     generator(randomDevice());
+void EventDispenser::distributeEvents(int nevents_to_process, std::optional<int> seed) {
+	// Use a separate stream so allocating runs doesn't consume Geant4 random draws.
+	mt19937                     generator(seed ? static_cast<mt19937::result_type>(*seed) : random_device{}());
 	uniform_real_distribution<> randomDistribution(0, 1);
 
 	// Weights in the run-weights file are relative, not required to sum to 1. Compute the total
@@ -261,6 +264,12 @@ int EventDispenser::processEvents() {
 	// Get the Geant4 UI manager pointer used to apply macro commands.
 	G4UImanager* g4uim = G4UImanager::GetUIpointer();
 
+	std::size_t file_offset = 0;
+	if (file_batch) {
+		const auto total = getTotalNumberOfEvents();
+		file_batch->requested_events.store(total > 0 ? static_cast<std::size_t>(total) : 0);
+	}
+
 	// Iterate over each run in the run events map.
 	for (auto& run : runEvents) {
 		int runNumber = run.first;
@@ -268,6 +277,7 @@ int EventDispenser::processEvents() {
 		if (nevents <= 0) { continue; }
 
 		prepareRun(runNumber);
+		if (file_batch) { file_batch->offset.store(file_offset); }
 		log->info(1, "Starting run %1 with %2 events.", runNumber, nevents);
 
 		// Dispatch all events for this run in a single call.
@@ -276,6 +286,7 @@ int EventDispenser::processEvents() {
 		// Record the moment the first BeamOn is issued so a timing summary can be produced later.
 		if (!beamOnTime.has_value()) { beamOnTime = std::chrono::steady_clock::now(); }
 		g4uim->ApplyCommand("/run/beamOn " + to_string(nevents));
+		file_offset += static_cast<std::size_t>(nevents);
 		// Take the screenshot after BeamOn returns. At this point G4VisManager::EndOfRun()
 		// has already joined the vis subthread (ARM64 offset 0xa35f8: bl thread::join), so
 		// DrawEvent calls are finished — no concurrent scene-graph writes. The transient store
@@ -290,5 +301,9 @@ int EventDispenser::processEvents() {
 		log->info(1, "Run %1 done with %2 events", runNumber, nevents);
 	}
 
+	if (file_batch) {
+		file_batch->offset.store(0);
+		file_batch->requested_events.store(0);
+	}
 	return 1;
 }

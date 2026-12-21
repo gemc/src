@@ -9,6 +9,8 @@
 #include <gemc/gparticle/gparticle_options.h>
 #include <gemc/gparticle/gparticle_reader.h>
 
+struct GParticleFileBatch;
+
 // geant4
 #include "G4VUserPrimaryGeneratorAction.hh"
 #include "G4ParticleGun.hh"
@@ -88,7 +90,8 @@ public:
 	/** \brief Construct with a pre-populated shared particle list (used by GAction so all
 	 *         worker-thread instances share the same GparticlePtr objects as the GUI). */
 	GPrimaryGeneratorAction(std::shared_ptr<GOptions> gopts,
-	                        std::shared_ptr<std::vector<GparticlePtr>> particles);
+	                        std::shared_ptr<std::vector<GparticlePtr>> particles,
+	                        std::shared_ptr<const GParticleFileBatch> file_batch = nullptr);
 
 	~GPrimaryGeneratorAction() override = default;
 
@@ -167,8 +170,11 @@ private:
 	 */
 	std::shared_ptr<std::vector<GparticlePtr>> gparticles;
 
+	std::shared_ptr<const GParticleFileBatch> file_batch;
+	bool uses_file_input;
+
 	/**
-	 * \brief File-backed particle events, indexed by Geant4 event id.
+	 * \brief File-backed particle events, indexed by their position in the input stream.
 	 *
 	 * These records are kept separate from \ref gparticles so worker threads do not
 	 * replay the full file on every event. Each generated event consumes only the
@@ -177,7 +183,7 @@ private:
 	GParticleEvents gparticleFileEvents;
 
 	/**
-	 * \brief File-backed generated-particle records, indexed by Geant4 event id.
+	 * \brief File-backed generated-particle records, indexed by their position in the input stream.
 	 *
 	 * This record view preserves all parsed file particles for the
 	 * \c generated output bank, including rows that are not propagated in Geant4.
